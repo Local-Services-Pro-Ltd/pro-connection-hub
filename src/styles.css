@@ -134,9 +134,11 @@
 
 /* ---------- Light ---------- */
 [data-theme="light"] {
-  --background: oklch(0.985 0.004 85);
+  /* The warm off-white of the old tradesmanfinder.com site (#f8f6f2). */
+  --background: #f8f6f2;
   --foreground: oklch(0.23 0.012 60);
-  --surface: oklch(0.955 0.006 85);
+  /* A step darker than the page so alternating sections still read as bands. */
+  --surface: oklch(0.945 0.007 85);
   --surface-foreground: oklch(0.23 0.012 60);
   --card: oklch(0.995 0.003 85);
   --card-foreground: oklch(0.23 0.012 60);
