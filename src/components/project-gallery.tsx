@@ -35,10 +35,13 @@ export function ProjectGallery({
   projects,
   heading = "Work gallery",
   emptyNote,
+  layout = "projects",
 }: {
   projects: PublicPortfolioItem[];
   heading?: string;
   emptyNote?: string;
+  /** "tiles" shows every photo as one grid of square tiles; "projects" groups them by job. */
+  layout?: "projects" | "tiles";
 }) {
   const [active, setActive] = useState<number | null>(null);
   const photos = useMemo(
@@ -67,73 +70,151 @@ export function ProjectGallery({
     );
   }
 
-  let photoIndex = -1;
-  const indexFor = () => {
-    photoIndex += 1;
-    return photoIndex;
-  };
+  // Where each project's photos start in the flat `photos` list the lightbox uses.
+  const starts: number[] = [];
+  let running = 0;
+  for (const project of projects) {
+    starts.push(running);
+    running += (project.before ? 1 : 0) + 1 + project.extras.length;
+  }
+
+  if (layout === "tiles") {
+    return (
+      <div>
+        {heading ? <h2 className="text-2xl">{heading}</h2> : null}
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {projects.flatMap((project, projectIndex) => {
+            const start = starts[projectIndex] ?? 0;
+            const offset = project.before ? 1 : 0;
+            const tiles: { src: string; alt: string; index: number; badge?: string }[] = [];
+            if (project.before)
+              tiles.push({
+                src: project.before,
+                alt: `${project.title} — before`,
+                index: start,
+                badge: "Before",
+              });
+            tiles.push({
+              src: project.after,
+              alt: `${project.title} — after`,
+              index: start + offset,
+              ...(project.before ? { badge: "After" } : {}),
+            });
+            project.extras.forEach((src, extraIndex) =>
+              tiles.push({
+                src,
+                alt: `${project.title} — photo ${extraIndex + 1}`,
+                index: start + offset + 1 + extraIndex,
+              }),
+            );
+            return tiles.map((tile) => (
+              <li key={`${project.id}-${tile.index}`} className="relative">
+                <PhotoButton
+                  photo={{ src: tile.src, alt: tile.alt }}
+                  onOpen={() => setActive(tile.index)}
+                  className="aspect-square rounded-md border border-border [&>img]:aspect-square"
+                />
+                {tile.badge ? (
+                  <span
+                    className={`pointer-events-none absolute left-2 top-2 rounded-sm px-2 py-1 text-xs font-semibold ${
+                      tile.badge === "After"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background/90"
+                    }`}
+                  >
+                    {tile.badge}
+                  </span>
+                ) : null}
+              </li>
+            ));
+          })}
+        </ul>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {photos.length} {photos.length === 1 ? "photo" : "photos"} from {projects.length}{" "}
+          {projects.length === 1 ? "job" : "jobs"}. Select a photo to enlarge it and see which job
+          it is from.
+        </p>
+        {active !== null && photos[active] ? (
+          <Lightbox
+            photos={photos}
+            active={active}
+            onChange={setActive}
+            onClose={() => setActive(null)}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div>
       {heading ? <h2 className="text-2xl">{heading}</h2> : null}
       <ul className="mt-5 grid gap-5 lg:grid-cols-2">
-        {projects.map((project) => (
-          <li key={project.id} className="overflow-hidden rounded-md border border-border bg-card">
-            <div className={`grid gap-1 ${project.before ? "sm:grid-cols-2" : ""}`}>
-              {project.before ? (
+        {projects.map((project, projectIndex) => {
+          const start = starts[projectIndex] ?? 0;
+          const afterIndex = start + (project.before ? 1 : 0);
+          return (
+            <li
+              key={project.id}
+              className="overflow-hidden rounded-md border border-border bg-card"
+            >
+              <div className={`grid gap-1 ${project.before ? "sm:grid-cols-2" : ""}`}>
+                {project.before ? (
+                  <div className="relative">
+                    <PhotoButton
+                      photo={{ src: project.before, alt: `${project.title} — before` }}
+                      onOpen={() => setActive(start)}
+                    />
+                    <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-background/90 px-2 py-1 text-xs font-semibold">
+                      Before
+                    </span>
+                  </div>
+                ) : null}
                 <div className="relative">
                   <PhotoButton
-                    photo={{ src: project.before, alt: `${project.title} — before` }}
-                    onOpen={() => setActive(indexFor())}
+                    photo={{ src: project.after, alt: `${project.title} — after` }}
+                    onOpen={() => setActive(afterIndex)}
                   />
-                  <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-background/90 px-2 py-1 text-xs font-semibold">
-                    Before
+                  <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
+                    After
                   </span>
                 </div>
-              ) : null}
-              <div className="relative">
-                <PhotoButton
-                  photo={{ src: project.after, alt: `${project.title} — after` }}
-                  onOpen={() => setActive(indexFor())}
-                />
-                <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
-                  After
-                </span>
               </div>
-            </div>
-            {project.extras.length ? (
-              <ul
-                className="mt-1 grid grid-cols-3 gap-1 sm:grid-cols-6"
-                aria-label={`More photos of ${project.title}`}
-              >
-                {project.extras.map((src, index) => (
-                  <li key={src}>
-                    <PhotoButton
-                      photo={{ src, alt: `${project.title} — photo ${index + 1}` }}
-                      onOpen={() => setActive(indexFor())}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="p-5">
-              <h3 className="text-base">{project.title}</h3>
-              {project.completed_on ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {new Date(`${project.completed_on}T00:00:00Z`).toLocaleDateString("en-GB", {
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })}
-                </p>
+              {project.extras.length ? (
+                <ul
+                  className="mt-1 grid grid-cols-3 gap-1 sm:grid-cols-6"
+                  aria-label={`More photos of ${project.title}`}
+                >
+                  {project.extras.map((src, index) => (
+                    <li key={src}>
+                      <PhotoButton
+                        photo={{ src, alt: `${project.title} — photo ${index + 1}` }}
+                        onOpen={() => setActive(afterIndex + 1 + index)}
+                      />
+                    </li>
+                  ))}
+                </ul>
               ) : null}
-              {project.summary ? (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {project.summary}
-                </p>
-              ) : null}
-            </div>
-          </li>
-        ))}
+              <div className="p-5">
+                <h3 className="text-base">{project.title}</h3>
+                {project.completed_on ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {new Date(`${project.completed_on}T00:00:00Z`).toLocaleDateString("en-GB", {
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })}
+                  </p>
+                ) : null}
+                {project.summary ? (
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {project.summary}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {active !== null && photos[active] ? (
         <Lightbox
