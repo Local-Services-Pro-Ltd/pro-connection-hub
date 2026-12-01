@@ -92,13 +92,13 @@ const steps = [
   {
     n: "02",
     icon: Handshake,
-    title: "Get matched with up to three",
-    body: "We show you up to three local firms that cover your postcode. You choose who to contact, and only those firms get your details.",
+    title: "See who's available",
+    body: "We show you local firms in your trade that cover your postcode, and you can invite up to three to quote. We're new, so in some areas there may be fewer, or none yet. Only the firms you choose get your details.",
   },
   {
     n: "03",
     icon: Scale,
-    title: "Hire on the evidence",
+    title: "Choose on the evidence",
     body: "Compare services, experience, vetting status and any published work. Reviews will only come from customers who've had work done through TradesmanFinder.",
   },
 ];

@@ -37,9 +37,9 @@ export const Route = createFileRoute("/post-job")({
     return { origin };
   },
   head: ({ loaderData }) => {
-    const title = "Post a job free — get up to 3 quotes | TradesmanFinder";
+    const title = "Post a job free | TradesmanFinder";
     const description =
-      "Describe your job in two minutes. We'll show you up to three local firms, and only the ones you choose get your details.";
+      "Describe your job in two minutes. We show you the local firms available, and only the ones you choose get your details.";
     const base = loaderData?.origin ?? "";
     const image = loaderData?.origin ? `${loaderData.origin}/og/post-job.jpg` : undefined;
     return {
@@ -230,7 +230,7 @@ function PostJob() {
       <PageBanner
         eyebrow="Post a job"
         title="Tell us what needs doing."
-        sub="Two minutes. Free. Local firms can see your job and say they're interested, but only the ones you choose get your details."
+        sub="Two minutes. Free. Local firms can see your job and say they're interested, but only the ones you choose get your details. We're new, so in some areas you may hear from fewer than three firms, or none yet."
         image="/images/pages/post-job.webp"
         imageAlt="A homeowner taking a photo of a leaking pipe on their phone"
       />
@@ -250,8 +250,8 @@ function PostJob() {
                     <strong className="font-display text-foreground">{reference}</strong>.{" "}
                   </>
                 ) : null}
-                We'll match your job with local trades covering {form.postcode.toUpperCase()} as
-                they join and complete their checks.
+                Local firms in your trade covering {form.postcode.toUpperCase()} can now see it.
+                We'll email you when one says it's interested. You choose who gets your details.
               </p>
               {photoResult !== null ? (
                 <p className="mt-3 max-w-md text-sm text-muted-foreground">

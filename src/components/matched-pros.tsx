@@ -30,7 +30,8 @@ export function MatchedPros({
   if (isError || !data || data.length === 0)
     return (
       <p className="mt-6 text-sm text-muted-foreground">
-        We're onboarding firms in this area — we'll match your job as soon as one is approved.
+        No firm in this trade has joined in your area yet. Your job stays posted, and we'll email
+        you when a firm says it's interested.
       </p>
     );
 

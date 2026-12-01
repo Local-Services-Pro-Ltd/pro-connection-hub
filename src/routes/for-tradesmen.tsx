@@ -63,17 +63,36 @@ const perks = [
   {
     icon: Users,
     title: "Three quotes, not thirty",
-    body: "Each job goes to a maximum of three trades. You're competing on merit, not on being first to dial.",
+    body: "A homeowner can invite at most three firms to quote for a job, so you're not one of thirty.",
   },
   {
     icon: MapPin,
-    title: "Your postcodes only",
-    body: "You set the areas you genuinely cover. We don't send you a job ninety minutes down the motorway.",
+    title: "Jobs in your area only",
+    body: "You see jobs in your trade within the coverage area on your listing. Tell us if that area is wrong and we'll change it.",
   },
   {
     icon: ShieldCheck,
     title: "A clear public profile",
     body: "Your vetting status is shown plainly. Reviews will only come from customers who've had work done through TradesmanFinder.",
+  },
+];
+
+const journey = [
+  {
+    title: "Apply or claim",
+    body: "Apply online, or claim your listing if your firm is already shown. We reply within 2 working days.",
+  },
+  {
+    title: "Complete your checks",
+    body: "Send your ID and public liability insurance. Your profile says vetting in progress until they are done.",
+  },
+  {
+    title: "See local jobs",
+    body: "Your dashboard lists jobs in your trade and area. Say you're interested and the homeowner is told.",
+  },
+  {
+    title: "Quote when invited",
+    body: "If the homeowner invites you, send a written, itemised quote. Only then do you get their contact details.",
   },
 ];
 
@@ -154,7 +173,26 @@ function ForTradesmen() {
       </PageBanner>
 
       <Section>
-        <SectionHead eyebrow="Why bother" title="Built by people sick of lead fees." />
+        <SectionHead
+          eyebrow="How enquiries reach you"
+          title="From application to quote."
+          sub="We're a new marketplace, so job numbers in your area may be low to begin with. That is why joining is free for now."
+        />
+        <ol className="mt-8 grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          {journey.map((step, index) => (
+            <li key={step.title} className="bg-card p-7">
+              <span className="font-display text-xs uppercase tracking-widest text-primary">
+                Step {index + 1}
+              </span>
+              <h3 className="mt-3 text-lg">{step.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section className="border-t border-border">
+        <SectionHead eyebrow="Why join" title="No lead fees. Clear rules." />
         <div className="mt-8 grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
           {perks.map((p) => (
             <div key={p.title} className="bg-card p-8">
