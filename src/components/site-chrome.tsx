@@ -200,7 +200,7 @@ export function Action({
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-header">
+    <footer className="border-t border-border bg-surface">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 lg:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
         <div className="max-w-sm">
           <Logo />
@@ -345,7 +345,8 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-t border-border">
+      {/* The legal strip is the one near-white band in the footer. */}
+      <div className="border-t border-border bg-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs leading-relaxed text-muted-foreground lg:px-8">
           <div className="space-y-1">
             <p>
