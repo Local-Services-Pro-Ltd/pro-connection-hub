@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, ExternalLink, Mail, Pencil } from "lucide-react";
 import { Section, SectionHead } from "@/components/layout-bits";
 import { AdminFirmEditor } from "@/components/admin-firm-editor";
+import { AdminFirmPhoto } from "@/components/admin-firm-photo";
 import { useAuth } from "@/hooks/use-auth";
 import { isAdminQuery } from "@/lib/queries";
 import { adminInviteFirm, adminListFirmAccounts, type AdminFirmRow } from "@/lib/invites.functions";
@@ -182,7 +183,12 @@ function FirmRow({ firm }: { firm: AdminFirmRow }) {
         )}
       </div>
 
-      {editing && <AdminFirmEditor firm={firm} onDone={() => setEditing(false)} />}
+      {editing && (
+        <>
+          <AdminFirmPhoto firm={firm} />
+          <AdminFirmEditor firm={firm} onDone={() => setEditing(false)} />
+        </>
+      )}
 
       {!firm.has_account && !firm.is_demo && (
         <form

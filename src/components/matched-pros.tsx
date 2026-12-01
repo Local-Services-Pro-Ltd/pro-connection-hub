@@ -2,11 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 import { matchPros, type MatchedPro } from "@/lib/queries";
-import pro1 from "@/assets/pro-1.jpg";
-import pro2 from "@/assets/pro-2.jpg";
-import pro3 from "@/assets/pro-3.jpg";
-
-const photos: Record<number, string> = { 1: pro1, 2: pro2, 3: pro3 };
+import { ProPhoto } from "@/components/pro-photo";
 
 /** Three best-fit published firms, ranked server-side after a job is posted. */
 export function MatchedPros({
@@ -48,11 +44,11 @@ export function MatchedPros({
       <ul className="mt-5 grid gap-4">
         {data.map((m: MatchedPro, i) => (
           <li key={m.pro_id} className="flex gap-4 rounded-md border border-border bg-card p-4">
-            <img
-              src={photos[m.photo] ?? pro1}
-              alt={`${m.name} of ${m.company}`}
-              loading="lazy"
-              className="h-20 w-20 shrink-0 rounded-sm object-cover object-top"
+            <ProPhoto
+              proId={m.pro_id}
+              company={m.company}
+              alt={m.company}
+              className="h-20 w-20 shrink-0 rounded-sm [&>span]:text-xl"
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">

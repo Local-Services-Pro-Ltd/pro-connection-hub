@@ -15,11 +15,7 @@ import { credentialRegister, credentialRegisterUrl, credentialState } from "@/li
 import { formatProLocation } from "@/lib/pro-location";
 import { breadcrumbSchema, ldScript, organizationSchema } from "@/lib/structured-data";
 
-import pro1 from "@/assets/pro-1.jpg";
-import pro2 from "@/assets/pro-2.jpg";
-import pro3 from "@/assets/pro-3.jpg";
-
-const photos: Record<number, string> = { 1: pro1, 2: pro2, 3: pro3 };
+import { ProPhoto } from "@/components/pro-photo";
 
 export const Route = createFileRoute("/pro/$id")({
   loader: async ({ params, context }) => {
@@ -197,15 +193,14 @@ function ProPage() {
     <>
       <section className="border-b border-border bg-surface">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8 lg:py-20">
-          <img
-            src={photos[pro.photo] ?? pro1}
-            alt={`${pro.name} of ${pro.company}`}
-            width={800}
-            height={800}
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            className="aspect-square w-full rounded-md border border-border object-cover object-top"
+          <ProPhoto
+            proId={pro.id}
+            company={pro.company}
+            photo={pro.photo}
+            isDemo={pro.is_demo}
+            alt={pro.company}
+            eager
+            className="aspect-square w-full rounded-md border border-border"
           />
 
           <div>

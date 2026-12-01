@@ -4,11 +4,7 @@ import { Star } from "lucide-react";
 import { areasQuery, type Pro } from "@/lib/queries";
 import { formatProLocation } from "@/lib/pro-location";
 import { SaveProButton } from "@/components/save-pro-button";
-import pro1 from "@/assets/pro-1.jpg";
-import pro2 from "@/assets/pro-2.jpg";
-import pro3 from "@/assets/pro-3.jpg";
-
-const photos: Record<number, string> = { 1: pro1, 2: pro2, 3: pro3 };
+import { ProPhoto } from "@/components/pro-photo";
 
 export function ProCard({ pro }: { pro: Pro }) {
   const hasReviews = pro.review_count > 0;
@@ -22,13 +18,13 @@ export function ProCard({ pro }: { pro: Pro }) {
       className="lift group block overflow-hidden rounded-md border border-border bg-card"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        <img
-          src={photos[pro.photo] ?? pro1}
-          alt={`${pro.name}, ${pro.trade_slug.replace("-", " ")} in ${location}`}
-          loading="lazy"
-          width={800}
-          height={800}
-          className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
+        <ProPhoto
+          proId={pro.id}
+          company={pro.company}
+          photo={pro.photo}
+          isDemo={pro.is_demo}
+          alt={`${pro.company}, ${pro.trade_slug.replace("-", " ")} in ${location}`}
+          className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04]"
         />
         <span className="absolute left-3 top-3 rounded-sm bg-background/85 px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-widest text-primary capitalize backdrop-blur">
           {pro.trade_slug.replace("-", " ")}
