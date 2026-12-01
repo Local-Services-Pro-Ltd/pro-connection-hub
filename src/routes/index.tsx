@@ -243,8 +243,9 @@ function Home() {
         <div className="relative mx-auto flex min-h-[88vh] max-w-7xl flex-col justify-center px-5 py-24 lg:px-8">
           <p className="eyebrow hero-ink-muted">A new UK marketplace for local trades</p>
           <h1 className="mt-4 max-w-3xl hero-ink text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">
-            Find local trades.{" "}
-            <span className="ember-text">See what's been checked — and when.</span>
+            Find local trades.
+            {/* Its own line; the dash stays with "checked" so no line starts with it. */}
+            <span className="ember-text block">See what's been checked&nbsp;— and&nbsp;when.</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed hero-ink-muted">
             Post your job free and choose who to contact. Each firm's profile lists the checks we
