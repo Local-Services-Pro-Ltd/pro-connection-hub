@@ -22,8 +22,8 @@ const GROUPS = [
       },
       {
         to: "/admin/firms",
-        label: "Firms and invitations",
-        body: "See which listings have an account and invite the rest to take theirs over.",
+        label: "Firms",
+        body: "View every listing, edit a firm's profile, and invite firms to take over their listing.",
       },
       {
         to: "/admin/credentials",
