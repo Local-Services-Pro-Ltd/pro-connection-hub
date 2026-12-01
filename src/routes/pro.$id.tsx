@@ -191,7 +191,7 @@ function ProPage() {
 
   return (
     <>
-      <section className="border-b border-border bg-surface">
+      <section className="border-b border-border bg-background">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8 lg:py-20">
           <ProPhoto
             proId={pro.id}
@@ -247,9 +247,10 @@ function ProPage() {
             <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">{pro.bio}</p>
 
             <h2 className="mt-12 text-2xl">Services</h2>
+            {/* The last item of an odd list spans both columns, so no empty cell shows. */}
             <ul className="mt-5 grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
               {pro.services.map((s) => (
-                <li key={s} className="bg-card px-5 py-4 text-sm">
+                <li key={s} className="bg-card px-5 py-4 text-sm sm:last:odd:col-span-2">
                   {s}
                 </li>
               ))}
