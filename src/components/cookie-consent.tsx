@@ -53,7 +53,7 @@ export function CookieConsent() {
         <div
           role="region"
           aria-label="Cookie consent"
-          className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background/98 backdrop-blur-xl"
+          className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-header/98 backdrop-blur-xl"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:flex-row lg:items-center lg:justify-between lg:px-8">
             <p className="text-xs leading-5 text-muted-foreground sm:hidden">
