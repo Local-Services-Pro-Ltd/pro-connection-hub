@@ -22,6 +22,7 @@ import {
 import { SearchBar } from "@/components/search-bar";
 import { ProCard } from "@/components/pro-card";
 import { Section, SectionHead } from "@/components/layout-bits";
+import { PostcodeCheck } from "@/components/postcode-check";
 import {
   tradesQuery,
   areasQuery,
@@ -51,9 +52,9 @@ export const Route = createFileRoute("/")({
     return { origin };
   },
   head: ({ loaderData }) => {
-    const title = "TradesmanFinder — Find a qualified local tradesman";
+    const title = "TradesmanFinder — Find local trades and see what's been checked";
     const description =
-      "Post your job free and we'll match you with local trades as they join — ID-checked and insured before they can quote.";
+      "A new UK marketplace for local trades. Post a job free, see which checks each firm has passed and when, and choose who to contact.";
     const base = loaderData?.origin ?? "";
     const image = loaderData?.origin ? `${loaderData.origin}/og/home.jpg` : undefined;
     return {
@@ -62,7 +63,7 @@ export const Route = createFileRoute("/")({
         { name: "description", content: description },
         {
           property: "og:title",
-          content: "Find a qualified local tradesman — TradesmanFinder",
+          content: "Find local trades and see what's been checked — TradesmanFinder",
         },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
@@ -70,7 +71,7 @@ export const Route = createFileRoute("/")({
         { name: "twitter:card", content: "summary_large_image" },
         {
           name: "twitter:title",
-          content: "Find a qualified local tradesman — TradesmanFinder",
+          content: "Find local trades and see what's been checked — TradesmanFinder",
         },
         { name: "twitter:description", content: description },
         ...(image
@@ -119,13 +120,13 @@ const steps = [
   },
   {
     n: "02",
-    title: "Get up to 3 quotes",
-    body: "See up to three local firms and choose who to contact. Your details go only to the firms you pick.",
+    title: "See who's available",
+    body: "We show you local firms in your trade and you choose who to contact, up to three for written quotes. Your details go only to the firms you pick.",
   },
   {
     n: "03",
-    title: "Hire on the evidence",
-    body: "Compare services, experience and reviews from customers who've had work done through TradesmanFinder.",
+    title: "Choose on the evidence",
+    body: "Compare quotes line by line, alongside each firm's checks and the dates we made them. Hiring, and the contract for the work, is between you and the firm.",
   },
 ];
 
@@ -170,6 +171,18 @@ const TRUST_POINTS: {
   },
 ];
 
+const CHECK_MEANS = [
+  "One specific thing we confirmed about a firm on a stated date, such as who runs it, that its public liability insurance was in date, or that a registration its trade needs was current.",
+  "Each check is listed on the firm's profile with the date we made it, so you can see how recent it is.",
+  "A firm still being checked is labelled vetting in progress and cannot send a quote until its ID and insurance checks are complete.",
+];
+
+const CHECK_DOES_NOT_MEAN = [
+  "It is not a guarantee of the firm's work, prices or conduct, and we don't supervise jobs.",
+  "It doesn't replace your own judgement. Get the quote in writing, ask to see previous work, and confirm the firm's insurance covers your job.",
+  "It can go out of date. Insurance and registrations expire, which is why every check carries its date.",
+];
+
 function Home() {
   const { data: trades } = useSuspenseQuery(tradesQuery);
   const { data: areas } = useSuspenseQuery(areasQuery);
@@ -184,7 +197,7 @@ function Home() {
 
   const ledger = [
     { value: String(stats.trades), label: "Trade categories" },
-    { value: "Up to 3", label: "Quotes per job" },
+    { value: "Up to 3", label: "Firms you can ask to quote" },
     { value: "£0", label: "To post a job" },
   ];
 
@@ -228,13 +241,16 @@ function Home() {
         <div className="hero-copy-scrim pointer-events-none absolute inset-0" />
 
         <div className="relative mx-auto flex min-h-[88vh] max-w-7xl flex-col justify-center px-5 py-24 lg:px-8">
-          <p className="eyebrow hero-ink-muted">Local trades, carefully onboarded</p>
+          <p className="eyebrow hero-ink-muted">A new UK marketplace for local trades</p>
           <h1 className="mt-4 max-w-3xl hero-ink text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">
-            Local trades whose checks <span className="ember-text">you can see for yourself.</span>
+            Find local trades.
+            {/* Its own line; the dash stays with "checked" so no line starts with it. */}
+            <span className="ember-text block">See what's been checked&nbsp;— and&nbsp;when.</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed hero-ink-muted">
-            Post your job free and compare quotes line by line. Every check is shown with its date,
-            and a firm can't quote until we have checked its insurance.
+            Post your job free and choose who to contact. Each firm's profile lists the checks we
+            have made and the date of each one. Checks are facts about a firm, not a guarantee of
+            its work.
           </p>
 
           <div className="mt-9 max-w-3xl">
@@ -242,7 +258,7 @@ function Home() {
           </div>
 
           <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm hero-ink-muted">
-            {["Free to post", "No obligation", "Written reviews only"].map((item) => (
+            {["Free to post", "No obligation", "Checks shown with dates"].map((item) => (
               <li key={item} className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-primary" />
                 {item}
@@ -275,7 +291,8 @@ function Home() {
                 <h2 className="text-xl">I need a tradesman</h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Post your job free and we'll match you with checked local trades.
+                Post your job free. We show you local firms and which checks each one has passed,
+                and you choose who to contact.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link
@@ -311,7 +328,8 @@ function Home() {
                 <h2 className="text-xl">I'm a tradesperson</h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Free to join while we onboard trades. No per-lead fees.
+                Free to join while we onboard trades, with no card needed and no per-lead fees.
+                Monthly prices for later are already published.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link
@@ -319,6 +337,12 @@ function Home() {
                   className="inline-flex items-center gap-2 rounded-sm bg-primary px-5 py-2.5 font-display text-sm font-semibold text-primary-foreground shadow-ember transition-all hover:brightness-110"
                 >
                   Apply to join <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/for-tradesmen"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4"
+                >
+                  How it works and fees <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to="/join"
@@ -386,7 +410,11 @@ function Home() {
 
       {/* How it works */}
       <Section className="border-y border-border bg-surface">
-        <SectionHead eyebrow="How it works" title="Three steps, no phone tag." />
+        <SectionHead
+          eyebrow="How it works"
+          title="Three steps, and you stay in control."
+          sub="For homeowners. Posting is free and you never have to hire anyone."
+        />
         <div className="mt-10 grid gap-px overflow-hidden rounded-md border border-border bg-border lg:grid-cols-3">
           {steps.map((s) => (
             <div key={s.n} className="bg-card p-8">
@@ -396,15 +424,38 @@ function Home() {
             </div>
           ))}
         </div>
+        <div className="mt-6 rounded-md border border-border bg-card p-6">
+          <h3 className="text-base">We're new, so here is what to expect</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Firms are joining area by area. If we're not open in your postcode, we tell you before
+            you post and offer the waiting list. Where we are open, you may see fewer than three
+            firms in your trade, or none yet. Your job stays posted and we email you when a firm
+            says it's interested.
+          </p>
+          <div className="mt-5 max-w-xl">
+            <PostcodeCheck />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <Link to="/areas" className="font-medium text-primary underline underline-offset-4">
+              See where we're open
+            </Link>
+            <Link
+              to="/how-it-works"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              How it works in full
+            </Link>
+          </div>
+        </div>
       </Section>
 
       {/* Featured pros — only shown once real, hand-picked firms exist. */}
       {featuredPros.length > 0 && (
         <Section>
           <SectionHead
-            eyebrow="Featured tradesmen"
-            title="People who turn up."
-            sub="Hand-picked firms we've checked ourselves — insurance, trade bodies and past work."
+            eyebrow="Featured firms"
+            title="Chosen by us, not paid for."
+            sub="A firm can't pay to appear here. Each one is listed and has at least one check completed; open a profile to see exactly which."
           />
           <div
             data-testid="featured-pros"
@@ -441,6 +492,55 @@ function Home() {
               </div>
             </div>
           ))}
+        </div>
+      </Section>
+
+      {/* What a check does and does not tell you */}
+      <Section className="border-t border-border bg-surface">
+        <SectionHead
+          eyebrow="Our checks"
+          title="What a check means, and what it doesn't."
+          sub="We'd sooner be exact than reassuring."
+        />
+        <div className="mt-8 grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2">
+          <div className="bg-card p-8">
+            <h3 className="text-lg">What it means</h3>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              {CHECK_MEANS.map((item) => (
+                <li key={item} className="flex gap-3">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="bg-card p-8">
+            <h3 className="text-lg">What it doesn't mean</h3>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              {CHECK_DOES_NOT_MEAN.map((item) => (
+                <li key={item} className="flex gap-3">
+                  <span aria-hidden="true" className="mt-0.5 shrink-0 font-semibold">
+                    ×
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link
+            to="/verification"
+            className="font-medium text-primary underline underline-offset-4"
+          >
+            How we check firms, in full
+          </Link>
+          <Link to="/complaints" className="font-medium text-primary underline underline-offset-4">
+            If something goes wrong
+          </Link>
+          <Link to="/privacy" className="font-medium text-primary underline underline-offset-4">
+            How we use your details
+          </Link>
         </div>
       </Section>
 
@@ -522,8 +622,8 @@ function Home() {
             <div className="max-w-xl">
               <h2 className="text-3xl leading-tight sm:text-4xl">Got a job that needs doing?</h2>
               <p className="mt-4 text-muted-foreground">
-                Post it in two minutes. We'll match you with up to three local trades as they join
-                and complete their checks.
+                Post it in two minutes. We'll show you the local firms available now, and tell you
+                straight away if none covers your postcode yet.
               </p>
             </div>
             <Link

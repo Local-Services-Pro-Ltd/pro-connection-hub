@@ -285,9 +285,9 @@ function SignIn() {
         />
         <div className="absolute inset-0 bg-background/55" />
         <blockquote className="absolute bottom-12 left-12 right-12 font-display text-2xl leading-snug">
-          "Three quotes in under two hours, all with photos of previous work."
+          Find local trades. See what's been checked — and when.
           <footer className="mt-4 font-sans text-sm text-muted-foreground">
-            Hannah D. — Bristol
+            Free to post a job. You choose who gets your details.
           </footer>
         </blockquote>
       </div>

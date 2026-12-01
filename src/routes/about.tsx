@@ -67,7 +67,7 @@ function About() {
       <Section>
         <SectionHead
           eyebrow="About"
-          title="Local trades whose checks you can see for yourself."
+          title="Find local trades. See what's been checked — and when."
           sub="TradesmanFinder introduces UK homeowners to local tradespeople and shows the evidence behind each firm, so you can choose on facts."
         />
 
