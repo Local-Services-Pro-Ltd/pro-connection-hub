@@ -22,6 +22,8 @@ export function ReviewPanel({ proId, reviews }: { proId: string; reviews: Public
         <span className="text-sm text-muted-foreground">{reviews.length} published</span>
       </div>
 
+      {reviews.length > 0 && <RatingBreakdown reviews={reviews} />}
+
       {reviews.length > 0 ? (
         <ul className="mt-5 grid gap-px overflow-hidden rounded-md border border-border bg-border">
           {reviews.map((r) => {
@@ -109,5 +111,35 @@ export function ReviewPanel({ proId, reviews }: { proId: string; reviews: Public
         </Link>
       </div>
     </>
+  );
+}
+
+/** How many published reviews gave each star rating, five down to one. */
+function RatingBreakdown({ reviews }: { reviews: PublicReview[] }) {
+  const counts = [5, 4, 3, 2, 1].map((stars) => ({
+    stars,
+    count: reviews.filter((review) => Math.round(Number(review.rating)) === stars).length,
+  }));
+  const total = reviews.length;
+  return (
+    <dl
+      className="mt-5 grid max-w-md gap-2 rounded-md border border-border bg-card p-5 text-sm"
+      aria-label="Reviews by star rating"
+    >
+      {counts.map(({ stars, count }) => (
+        <div key={stars} className="grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-center gap-3">
+          <dt className="text-muted-foreground">
+            {stars} {stars === 1 ? "star" : "stars"}
+          </dt>
+          <dd className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <span
+              className="block h-full rounded-full bg-accent"
+              style={{ width: `${total ? (count / total) * 100 : 0}%` }}
+            />
+          </dd>
+          <dd className="text-right tabular-nums">{count}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

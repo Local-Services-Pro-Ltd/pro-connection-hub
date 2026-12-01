@@ -229,6 +229,21 @@ export function SiteFooter() {
           <p className="eyebrow">Company</p>
           <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
             <li>
+              <Link to="/about" className="hover:text-foreground">
+                About
+              </Link>
+            </li>
+            <li>
+              <Link to="/faq" className="hover:text-foreground">
+                Questions and answers
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact" className="hover:text-foreground">
+                Contact us
+              </Link>
+            </li>
+            <li>
               <Link to="/areas" className="hover:text-foreground">
                 Areas we cover
               </Link>
