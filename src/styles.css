@@ -22,6 +22,7 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
+  --color-header: var(--header);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -55,6 +56,8 @@
   --radius: 0.25rem;
 
   --background: oklch(0.255 0.009 60);
+  /* The top menu bar. Matches the page except in the light theme. */
+  --header: var(--background);
   --foreground: oklch(0.985 0.008 80);
   --surface: oklch(0.315 0.011 60);
   --surface-foreground: oklch(0.985 0.008 80);
@@ -146,6 +149,8 @@
   --surface-foreground: oklch(0.23 0.012 60);
   --card: oklch(0.985 0.008 82);
   --card-foreground: oklch(0.23 0.012 60);
+  /* A near-white menu bar, so it stands apart from the tan page like the cards do. */
+  --header: var(--card);
   --popover: oklch(0.985 0.008 82);
   --popover-foreground: oklch(0.23 0.012 60);
 

@@ -49,7 +49,7 @@ export function SiteHeader() {
   const { user } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-header/95 backdrop-blur-xl">
       <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 lg:flex lg:justify-between lg:px-5">
         <div className="flex min-w-0 items-center gap-5 xl:gap-7">
           <Logo />
@@ -108,7 +108,7 @@ export function SiteHeader() {
           </Link>
           <Link
             to="/join"
-            className="hidden h-10 whitespace-nowrap rounded-sm border border-primary bg-background px-4 py-0 font-display text-sm font-semibold text-foreground hover:bg-muted lg:inline-flex lg:items-center"
+            className="hidden h-10 whitespace-nowrap rounded-sm border border-primary bg-header px-4 py-0 font-display text-sm font-semibold text-foreground hover:bg-muted lg:inline-flex lg:items-center"
           >
             For trades: Join or claim
           </Link>
@@ -125,7 +125,7 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div className="border-t border-border bg-background px-5 py-4 lg:hidden">
+        <div className="border-t border-border bg-header px-5 py-4 lg:hidden">
           <div className="grid gap-3">
             <Link
               to="/post-job"
@@ -138,7 +138,7 @@ export function SiteHeader() {
             <Link
               to="/join"
               onClick={() => setOpen(false)}
-              className="inline-flex h-11 w-full items-center justify-center rounded-sm border border-primary bg-background px-5 py-0 font-display font-semibold text-foreground"
+              className="inline-flex h-11 w-full items-center justify-center rounded-sm border border-primary bg-header px-5 py-0 font-display font-semibold text-foreground"
             >
               For trades: Join or claim
             </Link>
