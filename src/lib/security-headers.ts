@@ -124,6 +124,14 @@ export async function applySecurityHeaders(
     "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), interest-cohort=()",
   );
 
+  // Never let an error response be cached. Without this the CDN's default
+  // gives a 404 a four-hour browser lifetime, so a visitor who asks for a
+  // script in the seconds before a new release has spread keeps a cached
+  // "not found" for it and sees a broken page until it expires.
+  if (response.status >= 400) {
+    headers.set("Cache-Control", "no-store");
+  }
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
