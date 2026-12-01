@@ -91,7 +91,7 @@ function AdminAudit() {
   return <AuditBoard />;
 }
 
-const ACTIONS = ["featured", "unfeatured", "approved", "rejected"] as const;
+const ACTIONS = ["featured", "unfeatured", "approved", "rejected", "edited"] as const;
 type Action = (typeof ACTIONS)[number];
 
 const ACTION_STYLES: Record<string, string> = {
@@ -99,7 +99,11 @@ const ACTION_STYLES: Record<string, string> = {
   unfeatured: "bg-muted text-muted-foreground",
   approved: "bg-accent/20 text-accent-foreground",
   rejected: "bg-destructive/15 text-destructive",
+  edited: "bg-muted text-foreground",
 };
+
+/** Which profile fields an admin edit changed. Newer than the generated types. */
+const editDetail = (row: ProFeatureAudit) => (row as { detail?: string | null }).detail ?? "";
 
 function AuditBoard() {
   const { data, isPending, error, refetch, isFetching } = useQuery({
@@ -150,6 +154,7 @@ function AuditBoard() {
       "published",
       "verified_credentials",
       "changed_by_email",
+      "detail",
     ];
     const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const body = rows.map((r: ProFeatureAudit) =>
@@ -163,6 +168,7 @@ function AuditBoard() {
         r.published,
         r.verified_credentials,
         r.changed_by_email,
+        editDetail(r),
       ]
         .map(cell)
         .join(","),
@@ -179,10 +185,10 @@ function AuditBoard() {
       <SectionHead
         eyebrow="Admin"
         title="Vetting audit log"
-        sub="Every featuring, unfeaturing, approval and rejection written by the database triggers — filter by action, firm or admin, then export for compliance."
+        sub="Every featuring, unfeaturing, approval, rejection and admin profile edit written by the database triggers — filter by action, firm or admin, then export for compliance."
       />
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-4" data-testid="audit-stats">
+      <div className="mt-8 grid gap-3 sm:grid-cols-5" data-testid="audit-stats">
         {ACTIONS.map((a) => (
           <div key={a} className="rounded-md border border-border bg-card p-4">
             <p className="text-sm capitalize text-muted-foreground">{a}</p>
@@ -304,6 +310,7 @@ function AuditBoard() {
                 <td className="px-4 py-3 text-muted-foreground">
                   {r.published ? "Published" : "Unpublished"} ·{" "}
                   {r.is_featured ? "Featured" : "Not featured"}
+                  {editDetail(r) && <span className="block text-xs">Changed: {editDetail(r)}</span>}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{r.verified_credentials}</td>
                 <td className="px-4 py-3 text-muted-foreground">{r.changed_by_email ?? "—"}</td>
