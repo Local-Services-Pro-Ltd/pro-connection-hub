@@ -256,6 +256,13 @@ function ProPage() {
               ))}
             </ul>
 
+            <AreasServed
+              town={pro.area}
+              postcode={pro.postcode}
+              tradeSlug={pro.trade_slug}
+              area={areas.find((item) => item.slug === pro.area_slug)}
+            />
+
             <h2 className="mt-12 text-2xl">Checks & credentials</h2>
             <p className="mt-3 text-sm text-muted-foreground">
               We check these against the official registers ourselves. You can check them too using
@@ -278,8 +285,9 @@ function ProPage() {
             <div className="mt-12">
               <ProjectGallery
                 projects={projects ?? []}
-                heading="Work gallery"
-                emptyNote={`${pro.name.split(" ")[0]} hasn't published project photos yet. Ask for examples of previous work when you contact the firm.`}
+                heading="Recent work"
+                layout="tiles"
+                emptyNote={`${pro.company} hasn't published photos of its work yet. Ask for examples of previous work when you contact the firm.`}
               />
             </div>
 
@@ -322,6 +330,62 @@ function ProPage() {
           </div>
         </div>
       </Section>
+    </>
+  );
+}
+
+/**
+ * Where the firm works. We only state what the listing records: the town it is
+ * based in and the coverage area it is matched to jobs in. No radius is shown
+ * because none is recorded.
+ */
+function AreasServed({
+  town,
+  postcode,
+  tradeSlug,
+  area,
+}: {
+  town: string;
+  postcode: string | null;
+  tradeSlug: string;
+  area: { slug: string; name: string; status: string } | undefined;
+}) {
+  const outward = (postcode ?? "").trim().split(/\s+/)[0] ?? "";
+  const live = area?.status === "live";
+  return (
+    <>
+      <h2 className="mt-12 text-2xl">Areas served</h2>
+      <div className="mt-5 flex gap-4 rounded-md border border-border bg-card p-5 sm:p-6">
+        <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="font-display text-lg">{area ? area.name : town}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Based in {town}
+            {outward ? ` (${outward})` : ""}.
+            {area && live ? ` Matched to jobs posted across ${area.name}.` : ""}
+            {area && !live ? ` We are not yet matching jobs in ${area.name}.` : ""} Ask the firm
+            whether it covers your street before you book.
+          </p>
+          {area && live && (
+            <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <Link
+                to="/areas/$area/$trade"
+                params={{ area: area.slug, trade: tradeSlug }}
+                className="font-medium text-primary underline underline-offset-4"
+              >
+                More {tradeSlug.replaceAll("-", " ")} firms in {area.name}
+              </Link>
+              <Link
+                to="/areas/$area"
+                params={{ area: area.slug }}
+                className="font-medium text-primary underline underline-offset-4"
+              >
+                All trades in {area.name}
+              </Link>
+            </p>
+          )}
+        </div>
+      </div>
     </>
   );
 }
