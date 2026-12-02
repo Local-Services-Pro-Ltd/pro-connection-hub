@@ -429,25 +429,24 @@
 
 .festive-flake {
   position: absolute;
-  top: -20px;
-  border-radius: 9999px;
-  background: #fff;
-  /* A faint outline keeps flakes visible on the pale light theme. */
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--foreground) 16%, transparent),
-    0 0 6px 1px rgb(255 255 255 / 0.8);
+  top: -30px;
   opacity: 0.95;
   animation-name: festive-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
+/* Soft darker edge under the white lines, so flakes show on pale backgrounds. */
+.festive-flake-edge {
+  stroke: color-mix(in oklab, var(--foreground) 28%, transparent);
+}
+
 @keyframes festive-fall {
   from {
-    transform: translate3d(0, -20px, 0);
+    transform: translate3d(0, -30px, 0) rotate(0deg);
   }
   to {
-    transform: translate3d(var(--festive-drift, 0), 102vh, 0);
+    transform: translate3d(var(--festive-drift, 0), 104vh, 0) rotate(var(--festive-spin, 180deg));
   }
 }
 

@@ -117,21 +117,45 @@ export function FestiveHat() {
 
 // Fixed values rather than random ones, so the pattern is the same every visit.
 const FLAKES = [
-  { left: 4, size: 12, time: 15, delay: 0, drift: 18 },
-  { left: 11, size: 8, time: 21, delay: 6, drift: -12 },
-  { left: 19, size: 14, time: 17, delay: 2, drift: 22 },
-  { left: 27, size: 10, time: 24, delay: 9, drift: -16 },
-  { left: 34, size: 8, time: 19, delay: 4, drift: 10 },
-  { left: 42, size: 12, time: 16, delay: 11, drift: -20 },
-  { left: 49, size: 10, time: 23, delay: 1, drift: 14 },
-  { left: 57, size: 14, time: 18, delay: 7, drift: -10 },
-  { left: 64, size: 8, time: 22, delay: 3, drift: 20 },
-  { left: 72, size: 12, time: 15, delay: 12, drift: -18 },
-  { left: 79, size: 10, time: 20, delay: 5, drift: 12 },
-  { left: 86, size: 14, time: 25, delay: 8, drift: -14 },
-  { left: 92, size: 8, time: 17, delay: 10, drift: 16 },
-  { left: 97, size: 10, time: 21, delay: 13, drift: -8 },
+  { left: 4, size: 22, time: 15, delay: 0, drift: 18 },
+  { left: 11, size: 14, time: 21, delay: 6, drift: -12 },
+  { left: 19, size: 26, time: 17, delay: 2, drift: 22 },
+  { left: 27, size: 18, time: 24, delay: 9, drift: -16 },
+  { left: 34, size: 14, time: 19, delay: 4, drift: 10 },
+  { left: 42, size: 22, time: 16, delay: 11, drift: -20 },
+  { left: 49, size: 18, time: 23, delay: 1, drift: 14 },
+  { left: 57, size: 26, time: 18, delay: 7, drift: -10 },
+  { left: 64, size: 14, time: 22, delay: 3, drift: 20 },
+  { left: 72, size: 22, time: 15, delay: 12, drift: -18 },
+  { left: 79, size: 18, time: 20, delay: 5, drift: 12 },
+  { left: 86, size: 26, time: 25, delay: 8, drift: -14 },
+  { left: 92, size: 14, time: 17, delay: 10, drift: 16 },
+  { left: 97, size: 18, time: 21, delay: 13, drift: -8 },
 ] as const;
+
+/**
+ * A six-armed snowflake drawn with lines: one arm with two side branches,
+ * repeated every 60 degrees. A darker line underneath the white one keeps it
+ * visible on the pale light theme and on white cards.
+ */
+function Snowflake() {
+  const arms = [0, 60, 120, 180, 240, 300];
+  const arm = "M12 12V1.5M12 4.6 9.6 2.4M12 4.6l2.4-2.2M12 8 9.2 5.6M12 8l2.8-2.4";
+  return (
+    <svg viewBox="0 0 24 24" className="block h-full w-full" fill="none" strokeLinecap="round">
+      <g className="festive-flake-edge" strokeWidth="3">
+        {arms.map((deg) => (
+          <path key={deg} d={arm} transform={`rotate(${deg} 12 12)`} />
+        ))}
+      </g>
+      <g stroke="#ffffff" strokeWidth="1.5">
+        {arms.map((deg) => (
+          <path key={deg} d={arm} transform={`rotate(${deg} 12 12)`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
 
 /** A light fall of snow over the page. Never blocks clicks or typing. */
 export function FestiveSnow() {
@@ -154,9 +178,12 @@ export function FestiveSnow() {
               animationDuration: `${f.time}s`,
               animationDelay: `-${f.delay}s`,
               "--festive-drift": `${f.drift}px`,
+              "--festive-spin": `${f.drift > 0 ? 220 : -220}deg`,
             } as React.CSSProperties
           }
-        />
+        >
+          <Snowflake />
+        </span>
       ))}
     </div>
   );
