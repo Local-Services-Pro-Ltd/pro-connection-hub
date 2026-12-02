@@ -87,7 +87,7 @@ export function FestiveLights() {
             style={{
               backgroundColor: BULB_COLOURS[i % BULB_COLOURS.length],
               color: BULB_COLOURS[i % BULB_COLOURS.length],
-              animationDelay: `${(i % 4) * 0.45}s`,
+              animationDelay: `-${(i % 4) * 0.4}s`,
               marginTop: i % 2 === 0 ? 3 : 6,
             }}
           />

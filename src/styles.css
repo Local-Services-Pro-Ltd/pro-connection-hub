@@ -405,16 +405,25 @@
     0 0 5px 1px currentColor,
     0 0 14px 4px currentColor;
   filter: saturate(1.35) brightness(1.15);
-  animation: festive-twinkle 1.8s ease-in-out infinite;
+  animation: festive-twinkle 1.6s ease-in-out infinite;
 }
 
+/* A clear on/off blink: each bulb is lit for about half the cycle. */
 @keyframes festive-twinkle {
   0%,
+  42% {
+    opacity: 1;
+    box-shadow:
+      0 0 5px 1px currentColor,
+      0 0 14px 4px currentColor;
+  }
+  50%,
+  92% {
+    opacity: 0.25;
+    box-shadow: 0 0 0 0 transparent;
+  }
   100% {
     opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
   }
 }
 
