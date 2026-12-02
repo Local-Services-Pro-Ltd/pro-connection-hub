@@ -436,9 +436,27 @@
   animation-iteration-count: infinite;
 }
 
-/* Soft darker edge under the white lines, so flakes show on pale backgrounds. */
+/*
+ * Snowflakes are pale icy blue with a deeper blue edge, so they stand out on
+ * the white cards and toffee background alike. The dim and dark themes keep
+ * them nearly white, where blue would look dull.
+ */
+.festive-flake-line {
+  stroke: #d3ecff;
+}
+
 .festive-flake-edge {
-  stroke: color-mix(in oklab, var(--foreground) 28%, transparent);
+  stroke: rgb(58 132 196 / 0.7);
+}
+
+[data-theme="dim"] .festive-flake-line,
+[data-theme="dark"] .festive-flake-line {
+  stroke: #f2f9ff;
+}
+
+[data-theme="dim"] .festive-flake-edge,
+[data-theme="dark"] .festive-flake-edge {
+  stroke: rgb(140 190 235 / 0.35);
 }
 
 @keyframes festive-fall {
