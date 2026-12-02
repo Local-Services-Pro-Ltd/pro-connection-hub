@@ -135,7 +135,7 @@ const FLAKES = [
 
 /**
  * A six-armed snowflake drawn with lines: one arm with two side branches,
- * repeated every 60 degrees. A darker line underneath the white one keeps it
+ * repeated every 60 degrees. A deeper blue line underneath the pale icy-blue one keeps it
  * visible on the pale light theme and on white cards.
  */
 function Snowflake() {
@@ -148,7 +148,7 @@ function Snowflake() {
           <path key={deg} d={arm} transform={`rotate(${deg} 12 12)`} />
         ))}
       </g>
-      <g stroke="#ffffff" strokeWidth="1.5">
+      <g className="festive-flake-line" strokeWidth="1.5">
         {arms.map((deg) => (
           <path key={deg} d={arm} transform={`rotate(${deg} 12 12)`} />
         ))}
