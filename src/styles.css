@@ -398,10 +398,13 @@
 .festive-bulb {
   display: block;
   flex: none;
-  width: 7px;
-  height: 10px;
+  width: 9px;
+  height: 13px;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-  box-shadow: 0 0 6px 1px currentColor;
+  box-shadow:
+    0 0 5px 1px currentColor,
+    0 0 14px 4px currentColor;
+  filter: saturate(1.35) brightness(1.15);
   animation: festive-twinkle 1.8s ease-in-out infinite;
 }
 
@@ -411,18 +414,20 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
+    opacity: 0.6;
   }
 }
 
 .festive-flake {
   position: absolute;
-  top: -12px;
+  top: -20px;
   border-radius: 9999px;
   background: #fff;
   /* A faint outline keeps flakes visible on the pale light theme. */
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent);
-  opacity: 0.85;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 16%, transparent),
+    0 0 6px 1px rgb(255 255 255 / 0.8);
+  opacity: 0.95;
   animation-name: festive-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -430,7 +435,7 @@
 
 @keyframes festive-fall {
   from {
-    transform: translate3d(0, -12px, 0);
+    transform: translate3d(0, -20px, 0);
   }
   to {
     transform: translate3d(var(--festive-drift, 0), 102vh, 0);

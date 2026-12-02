@@ -76,7 +76,7 @@ export function FestiveLights() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-full h-5 overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 top-full h-7 overflow-hidden"
     >
       <div className="festive-wire absolute inset-x-0 top-0 h-px" />
       <div className="flex justify-between gap-6 px-3">
@@ -117,20 +117,20 @@ export function FestiveHat() {
 
 // Fixed values rather than random ones, so the pattern is the same every visit.
 const FLAKES = [
-  { left: 4, size: 5, time: 15, delay: 0, drift: 18 },
-  { left: 11, size: 3, time: 21, delay: 6, drift: -12 },
-  { left: 19, size: 6, time: 17, delay: 2, drift: 22 },
-  { left: 27, size: 4, time: 24, delay: 9, drift: -16 },
-  { left: 34, size: 3, time: 19, delay: 4, drift: 10 },
-  { left: 42, size: 5, time: 16, delay: 11, drift: -20 },
-  { left: 49, size: 4, time: 23, delay: 1, drift: 14 },
-  { left: 57, size: 6, time: 18, delay: 7, drift: -10 },
-  { left: 64, size: 3, time: 22, delay: 3, drift: 20 },
-  { left: 72, size: 5, time: 15, delay: 12, drift: -18 },
-  { left: 79, size: 4, time: 20, delay: 5, drift: 12 },
-  { left: 86, size: 6, time: 25, delay: 8, drift: -14 },
-  { left: 92, size: 3, time: 17, delay: 10, drift: 16 },
-  { left: 97, size: 4, time: 21, delay: 13, drift: -8 },
+  { left: 4, size: 12, time: 15, delay: 0, drift: 18 },
+  { left: 11, size: 8, time: 21, delay: 6, drift: -12 },
+  { left: 19, size: 14, time: 17, delay: 2, drift: 22 },
+  { left: 27, size: 10, time: 24, delay: 9, drift: -16 },
+  { left: 34, size: 8, time: 19, delay: 4, drift: 10 },
+  { left: 42, size: 12, time: 16, delay: 11, drift: -20 },
+  { left: 49, size: 10, time: 23, delay: 1, drift: 14 },
+  { left: 57, size: 14, time: 18, delay: 7, drift: -10 },
+  { left: 64, size: 8, time: 22, delay: 3, drift: 20 },
+  { left: 72, size: 12, time: 15, delay: 12, drift: -18 },
+  { left: 79, size: 10, time: 20, delay: 5, drift: 12 },
+  { left: 86, size: 14, time: 25, delay: 8, drift: -14 },
+  { left: 92, size: 8, time: 17, delay: 10, drift: 16 },
+  { left: 97, size: 10, time: 21, delay: 13, drift: -8 },
 ] as const;
 
 /** A light fall of snow over the page. Never blocks clicks or typing. */
