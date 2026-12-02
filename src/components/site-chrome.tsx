@@ -12,6 +12,7 @@ import {
 import { openCookiePreferences } from "@/lib/cookie-consent";
 import { FeedbackForm } from "@/components/feedback-form";
 import logoSrc from "@/assets/logo.png";
+import { FestiveGreeting, FestiveHat, FestiveLights } from "./festive";
 
 const nav = [
   { to: "/trades", label: "Find a tradesman" },
@@ -29,7 +30,8 @@ const moreNav = [
 
 export function Logo() {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-3">
+    <Link to="/" className="relative flex shrink-0 items-center gap-3">
+      <FestiveHat />
       <img
         src={logoSrc}
         alt="TradesmanFinder"
@@ -168,6 +170,7 @@ export function SiteHeader() {
           </nav>
         </div>
       )}
+      <FestiveLights />
     </header>
   );
 }
@@ -360,6 +363,7 @@ export function SiteFooter() {
             <address className="not-italic">
               Registered office: 38 Bloomfield Road, London, SE18 7JH, United Kingdom
             </address>
+            <FestiveGreeting />
           </div>
           <nav className="flex flex-wrap items-center gap-4">
             <ThemeControl />

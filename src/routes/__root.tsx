@@ -16,6 +16,7 @@ import { Toaster } from "../components/ui/sonner";
 import { AuthProvider } from "../hooks/use-auth";
 import { ThemeProvider, themeBootstrapScript } from "../hooks/use-theme";
 import { CookieConsent } from "../components/cookie-consent";
+import { FestiveSnow } from "../components/festive";
 import { ldScript, websiteSchema } from "../lib/structured-data";
 import { installChunkErrorRecovery, recoverFromDynamicImportError } from "../lib/chunk-recovery";
 
@@ -167,6 +168,7 @@ function RootComponent() {
 
             <SiteFooter />
             <CookieConsent />
+            <FestiveSnow />
           </div>
         </AuthProvider>
       </ThemeProvider>

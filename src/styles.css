@@ -389,3 +389,65 @@
     opacity: 0;
   }
 }
+
+/* Christmas decoration (src/components/festive.tsx). Shown 1 Dec to 5 Jan. */
+.festive-wire {
+  background: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+.festive-bulb {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  box-shadow: 0 0 6px 1px currentColor;
+  animation: festive-twinkle 1.8s ease-in-out infinite;
+}
+
+@keyframes festive-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.festive-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  /* A faint outline keeps flakes visible on the pale light theme. */
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent);
+  opacity: 0.85;
+  animation-name: festive-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes festive-fall {
+  from {
+    transform: translate3d(0, -12px, 0);
+  }
+  to {
+    transform: translate3d(var(--festive-drift, 0), 102vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-snow {
+    display: none;
+  }
+  .festive-bulb {
+    animation: none;
+  }
+}
+
+@media print {
+  .festive-snow {
+    display: none;
+  }
+}
