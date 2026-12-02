@@ -389,3 +389,78 @@
     opacity: 0;
   }
 }
+
+/* Christmas decoration (src/components/festive.tsx). Shown 1 Dec to 5 Jan. */
+.festive-wire {
+  background: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+.festive-bulb {
+  display: block;
+  flex: none;
+  width: 9px;
+  height: 13px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  box-shadow:
+    0 0 5px 1px currentColor,
+    0 0 14px 4px currentColor;
+  filter: saturate(1.35) brightness(1.15);
+  animation: festive-twinkle 1.6s ease-in-out infinite;
+}
+
+/* A clear on/off blink: each bulb is lit for about half the cycle. */
+@keyframes festive-twinkle {
+  0%,
+  42% {
+    opacity: 1;
+    box-shadow:
+      0 0 5px 1px currentColor,
+      0 0 14px 4px currentColor;
+  }
+  50%,
+  92% {
+    opacity: 0.25;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.festive-flake {
+  position: absolute;
+  top: -30px;
+  opacity: 0.95;
+  animation-name: festive-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Soft darker edge under the white lines, so flakes show on pale backgrounds. */
+.festive-flake-edge {
+  stroke: color-mix(in oklab, var(--foreground) 28%, transparent);
+}
+
+@keyframes festive-fall {
+  from {
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--festive-drift, 0), 104vh, 0) rotate(var(--festive-spin, 180deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-snow {
+    display: none;
+  }
+  .festive-bulb {
+    animation: none;
+  }
+}
+
+@media print {
+  .festive-snow {
+    display: none;
+  }
+}
