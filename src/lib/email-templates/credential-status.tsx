@@ -22,6 +22,23 @@ interface Props {
   dashboardUrl?: string;
 }
 
+/**
+ * Dates reach this email as stored, e.g. "2027-07-08". Show them the way
+ * people read them: "8 July 2027". Anything not in that form is left as it is.
+ */
+function longDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value;
+  const date = new Date(`${match[1]}-${match[2]}-${match[3]}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 const Email = ({ company, label, verified, note, expiresOn, dashboardUrl }: Props) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -40,7 +57,7 @@ const Email = ({ company, label, verified, note, expiresOn, dashboardUrl }: Prop
         <Text style={item}>Document: {label}</Text>
         {verified ? (
           <>
-            {expiresOn ? <Text style={item}>Valid until: {expiresOn}</Text> : null}
+            {expiresOn ? <Text style={item}>Valid until: {longDate(expiresOn)}</Text> : null}
             <Text style={text}>
               It now shows as checked on your profile, with the date we checked it. If it is your
               public liability insurance, homeowners can now invite you to quote.
