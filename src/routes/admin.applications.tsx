@@ -13,6 +13,7 @@ import {
   reviewProApplication,
 } from "@/lib/applications.functions";
 import { AdminApplicationReview } from "@/components/admin-application-review";
+import { AdminApplicationEmail } from "@/components/admin-application-email";
 import { OPEN_STATUSES } from "@/lib/application-verification";
 
 const STATUSES = [
@@ -69,6 +70,7 @@ function AdminApplications() {
   const [to, setTo] = useState("");
   const [notify, setNotify] = useState(true);
   const [openAudit, setOpenAudit] = useState<string | null>(null);
+  const [openEmail, setOpenEmail] = useState<string | null>(null);
   const [openReview, setOpenReview] = useState<string | null>(null);
 
   const { data, refetch } = useQuery({
@@ -365,14 +367,12 @@ function AdminApplications() {
               >
                 {openAudit === a.id ? "Hide history" : "History"}
               </button>
-              <a
-                href={`mailto:${a.email}?subject=${encodeURIComponent(
-                  `TradesmanFinder certification (${a.reference ?? ""})`,
-                )}`}
+              <button
+                onClick={() => setOpenEmail((cur) => (cur === a.id ? null : a.id))}
                 className="rounded-sm border border-border px-3 py-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary"
               >
-                Email firm
-              </a>
+                {openEmail === a.id ? "Close email" : "Email firm"}
+              </button>
             </div>
 
             {openReview === a.id && (
@@ -386,6 +386,15 @@ function AdminApplications() {
               />
             )}
 
+            {openEmail === a.id && (
+              <AdminApplicationEmail
+                applicationId={a.id}
+                email={a.email}
+                reference={a.reference ?? null}
+                onSent={() => setOpenEmail(null)}
+              />
+            )}
+
             {openAudit === a.id && (
               <ul className="mt-4 grid gap-2 border-t border-border pt-4 text-sm">
                 {(audit.data ?? []).map((entry) => (
@@ -394,7 +403,7 @@ function AdminApplications() {
                     className="flex flex-wrap items-baseline justify-between gap-2 text-muted-foreground"
                   >
                     <span>
-                      {entry.action.replace("_", " ")}
+                      {entry.action.replaceAll("_", " ")}
                       {entry.from_status ? ` — from ${entry.from_status.replace("_", " ")}` : ""}
                       {entry.changed_by_email ? ` · ${entry.changed_by_email}` : " · system"}
                       {entry.reviewer_note ? ` · "${entry.reviewer_note}"` : ""}
