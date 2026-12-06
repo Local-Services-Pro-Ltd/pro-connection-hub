@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -11,11 +11,13 @@ import { emailApplicant } from "@/lib/applications.functions";
 export function AdminApplicationEmail({
   applicationId,
   email,
+  contactName,
   reference,
   onSent,
 }: {
   applicationId: string;
   email: string;
+  contactName: string | null;
   reference: string | null;
   onSent: () => void;
 }) {
@@ -25,6 +27,22 @@ export function AdminApplicationEmail({
     `TradesmanFinder certification${reference ? ` (${reference})` : ""}`,
   );
   const [message, setMessage] = useState("");
+  const [reviewing, setReviewing] = useState(false);
+
+  // The box grows with the message, so the whole email stays in view.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(el.scrollHeight + 2, 320)}px`;
+  }, [message, reviewing]);
+
+  const firstName = (contactName ?? "").trim().split(/\s+/)[0] ?? "";
+  const paragraphs = message
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   const mutation = useMutation({
     mutationFn: () => send({ data: { id: applicationId, subject, message } }),
@@ -32,6 +50,7 @@ export function AdminApplicationEmail({
       if (result.sent) {
         toast.success(`Email sent to ${result.to}`);
         setMessage("");
+        setReviewing(false);
         onSent();
       } else {
         toast.error(
@@ -52,7 +71,9 @@ export function AdminApplicationEmail({
       className="mt-4 grid gap-3 border-t border-border pt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && !mutation.isPending) mutation.mutate();
+        // Enter in the subject box must not send: only the Send button on the
+        // review screen does.
+        if (reviewing && ready && !mutation.isPending) mutation.mutate();
       }}
     >
       <p className="text-sm text-muted-foreground">
@@ -68,24 +89,70 @@ export function AdminApplicationEmail({
           onChange={(event) => setSubject(event.target.value)}
         />
       </label>
-      <label className="grid gap-1 text-sm">
-        <span className="font-medium">Message</span>
-        <textarea
-          className={`${field} min-h-40`}
-          value={message}
-          maxLength={4000}
-          placeholder="Write your message. The email starts with “Hello” and the contact's first name."
-          onChange={(event) => setMessage(event.target.value)}
-        />
-      </label>
+      {reviewing ? (
+        <div className="grid gap-2">
+          <p className="text-sm font-medium">This is what {email} will receive</p>
+          <div className="rounded-md border border-border-strong bg-white p-6 text-[15px] leading-7 text-neutral-700">
+            <p className="mb-4 text-xl font-semibold text-neutral-900">{subject}</p>
+            {firstName ? <p className="mb-4">Hello {firstName},</p> : null}
+            {paragraphs.map((paragraph, index) => (
+              <p key={index} className="mb-4 whitespace-pre-line">
+                {paragraph}
+              </p>
+            ))}
+            <p className="mt-6 border-t border-neutral-200 pt-4 text-[13px] leading-6 text-neutral-500">
+              This message is about your application to join TradesmanFinder
+              {reference ? ` (reference ${reference})` : ""}. To answer, reply to this email or
+              write to hello@tradesmanfinder.org.
+            </p>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            The real email also carries the TradesmanFinder logo at the top and the company details
+            at the bottom.
+          </p>
+        </div>
+      ) : (
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">Message</span>
+          <textarea
+            ref={box}
+            className={`${field} min-h-80 resize-y text-base leading-7`}
+            value={message}
+            maxLength={4000}
+            placeholder="Write your message. The email starts with “Hello” and the contact's first name. Leave a blank line between paragraphs."
+            onChange={(event) => setMessage(event.target.value)}
+          />
+        </label>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={!ready || mutation.isPending}
-          className="rounded-sm bg-primary px-4 py-2 font-display text-xs font-semibold uppercase tracking-widest text-primary-foreground disabled:opacity-50"
-        >
-          {mutation.isPending ? "Sending…" : "Send email"}
-        </button>
+        {reviewing ? (
+          <>
+            <button
+              type="submit"
+              disabled={!ready || mutation.isPending}
+              className="rounded-sm bg-primary px-4 py-2 font-display text-xs font-semibold uppercase tracking-widest text-primary-foreground disabled:opacity-50"
+            >
+              {mutation.isPending ? "Sending…" : "Send email"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setReviewing(false)}
+              disabled={mutation.isPending}
+              className="rounded-sm border border-border-strong px-4 py-2 font-display text-xs font-semibold uppercase tracking-widest hover:border-primary hover:text-primary"
+            >
+              Back to editing
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => setReviewing(true)}
+            className="rounded-sm bg-primary px-4 py-2 font-display text-xs font-semibold uppercase tracking-widest text-primary-foreground disabled:opacity-50"
+          >
+            Review before sending
+          </button>
+        )}
         <span className="text-xs text-muted-foreground">{message.trim().length} / 4,000</span>
       </div>
     </form>
