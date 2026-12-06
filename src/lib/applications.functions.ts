@@ -824,6 +824,64 @@ export const escalateApplication = createServerFn({ method: "POST" })
     return { ok: true, dueAt };
   });
 
+/**
+ * Send a message written by an admin to the firm that applied, from the
+ * TradesmanFinder address, and record it in the application's history.
+ *
+ * The message is the admin's own words: nothing is sent unless an admin types
+ * it and presses Send. Replies go to hello@tradesmanfinder.org.
+ */
+export const emailApplicant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; subject: string; message: string }) => {
+    if (!input.id) throw new Error("Missing application.");
+    const subject = (input.subject ?? "").replace(/\s+/g, " ").trim();
+    const message = (input.message ?? "").replace(/\r\n/g, "\n").trim();
+    if (subject.length < 3) throw new Error("Add a subject.");
+    if (subject.length > 150) throw new Error("Keep the subject under 150 characters.");
+    if (message.length < 10) throw new Error("Write a message first.");
+    if (message.length > 4000) throw new Error("Keep the message under 4,000 characters.");
+    return { id: input.id, subject, message };
+  })
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as never);
+    const { data: row, error } = await context.supabase
+      .from("pro_applications")
+      .select("company, contact_name, email, reference, status")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row?.email) throw new Error("This application has no email address.");
+
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const result = await sendTemplateEmail("firm-message", row.email, {
+      templateData: {
+        subject: data.subject,
+        contactName: (row.contact_name ?? "").trim().split(/\s+/)[0] || undefined,
+        message: data.message,
+        reference: row.reference ?? undefined,
+      },
+      replyTo: "hello@tradesmanfinder.org",
+    });
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const summary = `${data.subject} — ${data.message}`.replace(/\s+/g, " ").slice(0, 600);
+    await supabaseAdmin.from("pro_application_audit").insert({
+      application_id: data.id,
+      reference: row.reference ?? null,
+      company: row.company ?? "",
+      action: result.sent ? "emailed" : "email_not_sent",
+      from_status: null,
+      to_status: row.status ?? "",
+      reviewer_note: result.sent
+        ? summary
+        : `Not sent: this address has unsubscribed or bounced. ${summary}`.slice(0, 600),
+      changed_by: context.userId,
+    });
+
+    return { sent: result.sent, to: row.email };
+  });
+
 export type ApplicationSla = {
   open_total: number;
   overdue: number;
