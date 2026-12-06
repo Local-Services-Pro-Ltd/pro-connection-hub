@@ -390,6 +390,7 @@ function AdminApplications() {
               <AdminApplicationEmail
                 applicationId={a.id}
                 email={a.email}
+                contactName={a.contact_name}
                 reference={a.reference ?? null}
                 onSent={() => setOpenEmail(null)}
               />
