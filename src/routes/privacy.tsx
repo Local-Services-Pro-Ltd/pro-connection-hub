@@ -87,9 +87,9 @@ function PrivacyPage() {
 
           <Block title="Firms applying to join">
             <p>
-              When a firm applies to join, we may use an AI service to read the application and the
-              documents supplied, to help our staff review them. A member of staff makes every
-              decision about an application.
+              When a firm applies to join, we may use an AI service to read the application, the
+              documents supplied and messages you send us about it, to help our staff review them. A
+              member of staff makes every decision about an application.
             </p>
           </Block>
 

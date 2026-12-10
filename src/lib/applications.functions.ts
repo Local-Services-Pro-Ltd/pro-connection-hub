@@ -854,6 +854,7 @@ export const emailApplicant = createServerFn({ method: "POST" })
     if (!row?.email) throw new Error("This application has no email address.");
 
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { inboundEnabled, replyAddressFor } = await import("@/lib/application-inbound");
     const result = await sendTemplateEmail("firm-message", row.email, {
       templateData: {
         subject: data.subject,
@@ -861,7 +862,9 @@ export const emailApplicant = createServerFn({ method: "POST" })
         message: data.message,
         reference: row.reference ?? undefined,
       },
-      replyTo: "hello@tradesmanfinder.org",
+      // Replies come back to the site once receiving is set up; until then
+      // they go to the shared mailbox as before.
+      replyTo: inboundEnabled() ? replyAddressFor(row.reference) : "hello@tradesmanfinder.org",
     });
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -229,6 +229,56 @@ export type Database = {
           },
         ]
       }
+      application_messages: {
+        Row: {
+          application_id: string | null
+          attachments: Json
+          body_text: string
+          from_address: string
+          id: string
+          matched_by: string | null
+          provider_email_id: string
+          received_at: string
+          sender_matches: boolean
+          subject: string | null
+          to_address: string | null
+        }
+        Insert: {
+          application_id?: string | null
+          attachments?: Json
+          body_text?: string
+          from_address: string
+          id?: string
+          matched_by?: string | null
+          provider_email_id: string
+          received_at?: string
+          sender_matches?: boolean
+          subject?: string | null
+          to_address?: string | null
+        }
+        Update: {
+          application_id?: string | null
+          attachments?: Json
+          body_text?: string
+          from_address?: string
+          id?: string
+          matched_by?: string | null
+          provider_email_id?: string
+          received_at?: string
+          sender_matches?: boolean
+          subject?: string | null
+          to_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_messages_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "pro_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_verification_runs: {
         Row: {
           application_id: string

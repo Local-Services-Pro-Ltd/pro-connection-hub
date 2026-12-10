@@ -37,8 +37,7 @@ const Email = ({ subject, contactName, message, reference }: Props) => {
           <Hr style={rule} />
           <Text style={small}>
             This message is about your application to join TradesmanFinder
-            {reference ? ` (reference ${reference})` : ""}. To answer, reply to this email or write
-            to hello@tradesmanfinder.org.
+            {reference ? ` (reference ${reference})` : ""}. To answer, reply to this email.
           </Text>
           <BrandFooter />
         </Container>

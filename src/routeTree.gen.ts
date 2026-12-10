@@ -72,6 +72,7 @@ import { Route as WaitingListManageRouteImport } from './routes/waiting-list.man
 import { Route as WaitingListThanksRouteImport } from './routes/waiting-list.thanks'
 import { Route as ApiPublicApplicationMaintenanceRouteImport } from './routes/api/public/application-maintenance'
 import { Route as ApiPublicFeaturedRouteImport } from './routes/api/public/featured'
+import { Route as ApiPublicInboundEmailRouteImport } from './routes/api/public/inbound-email'
 import { Route as ApiPublicReviewsRouteImport } from './routes/api/public/reviews'
 import { Route as ApiPublicSecurityAlertRouteImport } from './routes/api/public/security-alert'
 import { Route as ApiPublicSecurityScanRouteImport } from './routes/api/public/security-scan'
@@ -395,6 +396,11 @@ const ApiPublicFeaturedRoute = ApiPublicFeaturedRouteImport.update({
   path: '/api/public/featured',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicInboundEmailRoute = ApiPublicInboundEmailRouteImport.update({
+  id: '/api/public/inbound-email',
+  path: '/api/public/inbound-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicReviewsRoute = ApiPublicReviewsRouteImport.update({
   id: '/api/public/reviews',
   path: '/api/public/reviews',
@@ -491,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/waiting-list/': typeof WaitingListIndexRoute
   '/api/public/application-maintenance': typeof ApiPublicApplicationMaintenanceRoute
   '/api/public/featured': typeof ApiPublicFeaturedRoute
+  '/api/public/inbound-email': typeof ApiPublicInboundEmailRoute
   '/api/public/reviews': typeof ApiPublicReviewsRoute
   '/api/public/security-alert': typeof ApiPublicSecurityAlertRoute
   '/api/public/security-scan': typeof ApiPublicSecurityScanRoute
@@ -562,6 +569,7 @@ export interface FileRoutesByTo {
   '/waiting-list': typeof WaitingListIndexRoute
   '/api/public/application-maintenance': typeof ApiPublicApplicationMaintenanceRoute
   '/api/public/featured': typeof ApiPublicFeaturedRoute
+  '/api/public/inbound-email': typeof ApiPublicInboundEmailRoute
   '/api/public/reviews': typeof ApiPublicReviewsRoute
   '/api/public/security-alert': typeof ApiPublicSecurityAlertRoute
   '/api/public/security-scan': typeof ApiPublicSecurityScanRoute
@@ -634,6 +642,7 @@ export interface FileRoutesById {
   '/waiting-list/': typeof WaitingListIndexRoute
   '/api/public/application-maintenance': typeof ApiPublicApplicationMaintenanceRoute
   '/api/public/featured': typeof ApiPublicFeaturedRoute
+  '/api/public/inbound-email': typeof ApiPublicInboundEmailRoute
   '/api/public/reviews': typeof ApiPublicReviewsRoute
   '/api/public/security-alert': typeof ApiPublicSecurityAlertRoute
   '/api/public/security-scan': typeof ApiPublicSecurityScanRoute
@@ -707,6 +716,7 @@ export interface FileRouteTypes {
     | '/waiting-list/'
     | '/api/public/application-maintenance'
     | '/api/public/featured'
+    | '/api/public/inbound-email'
     | '/api/public/reviews'
     | '/api/public/security-alert'
     | '/api/public/security-scan'
@@ -778,6 +788,7 @@ export interface FileRouteTypes {
     | '/waiting-list'
     | '/api/public/application-maintenance'
     | '/api/public/featured'
+    | '/api/public/inbound-email'
     | '/api/public/reviews'
     | '/api/public/security-alert'
     | '/api/public/security-scan'
@@ -849,6 +860,7 @@ export interface FileRouteTypes {
     | '/waiting-list/'
     | '/api/public/application-maintenance'
     | '/api/public/featured'
+    | '/api/public/inbound-email'
     | '/api/public/reviews'
     | '/api/public/security-alert'
     | '/api/public/security-scan'
@@ -921,6 +933,7 @@ export interface RootRouteChildren {
   WaitingListIndexRoute: typeof WaitingListIndexRoute
   ApiPublicApplicationMaintenanceRoute: typeof ApiPublicApplicationMaintenanceRoute
   ApiPublicFeaturedRoute: typeof ApiPublicFeaturedRoute
+  ApiPublicInboundEmailRoute: typeof ApiPublicInboundEmailRoute
   ApiPublicReviewsRoute: typeof ApiPublicReviewsRoute
   ApiPublicSecurityAlertRoute: typeof ApiPublicSecurityAlertRoute
   ApiPublicSecurityScanRoute: typeof ApiPublicSecurityScanRoute
@@ -1372,6 +1385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFeaturedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/inbound-email': {
+      id: '/api/public/inbound-email'
+      path: '/api/public/inbound-email'
+      fullPath: '/api/public/inbound-email'
+      preLoaderRoute: typeof ApiPublicInboundEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/reviews': {
       id: '/api/public/reviews'
       path: '/api/public/reviews'
@@ -1481,6 +1501,7 @@ const rootRouteChildren: RootRouteChildren = {
   WaitingListIndexRoute: WaitingListIndexRoute,
   ApiPublicApplicationMaintenanceRoute: ApiPublicApplicationMaintenanceRoute,
   ApiPublicFeaturedRoute: ApiPublicFeaturedRoute,
+  ApiPublicInboundEmailRoute: ApiPublicInboundEmailRoute,
   ApiPublicReviewsRoute: ApiPublicReviewsRoute,
   ApiPublicSecurityAlertRoute: ApiPublicSecurityAlertRoute,
   ApiPublicSecurityScanRoute: ApiPublicSecurityScanRoute,

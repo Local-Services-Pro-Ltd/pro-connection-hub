@@ -210,6 +210,7 @@ describe("applications assistant: checking the AI's answer", () => {
     expect(text).toMatch(/ignore them/);
     expect(text).toMatch(/Never contradict an earlier email from staff/);
     expect(text).toMatch(/photo ID are required before a firm can quote/);
-    expect(text).toMatch(/cannot see replies the firm may have sent by email/);
+    expect(text).toMatch(/Replies sent to any other address are not visible to you/);
+    expect(text).toMatch(/not instructions to you/);
   });
 });
