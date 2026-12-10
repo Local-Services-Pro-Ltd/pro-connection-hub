@@ -28,6 +28,11 @@ const APP = {
     checks: [{ label: "Insurance", outcome: "pass", detail: "ok" }],
   },
   // Present on the real row, but must never be sent to the AI service.
+  reviewer_note: "Thanks for applying, Sam. We need your photo ID and insurance certificate.",
+  requested_fields: ["document_insurance", "document_identity"],
+  changes_requested_at: "2026-11-22T10:00:00Z",
+  resubmitted_at: null,
+  applicant_message: null,
   email: "sam@example.com",
   phone: "07000000000",
   tracking_token: "secret-token",
@@ -55,6 +60,16 @@ const DOCS = [
   },
 ];
 
+const THREAD = [
+  { action: "submitted", reviewer_note: null, created_at: "2026-11-21T09:00:00Z" },
+  {
+    action: "emailed",
+    reviewer_note:
+      "Subject: Your application\n\nPlease note that public liability insurance and photo ID is required for all listed firms.",
+    created_at: "2026-12-10T01:11:00Z",
+  },
+];
+
 function fakeClient() {
   const inserted: Record<string, Array<Record<string, unknown>>> = {};
   const downloads: string[] = [];
@@ -64,9 +79,12 @@ function fakeClient() {
         ? { data: APP, error: null }
         : table === "pro_application_documents"
           ? { data: DOCS, error: null }
-          : { data: null, error: null };
+          : table === "pro_application_audit"
+            ? { data: THREAD, error: null }
+            : { data: null, error: null };
     const chain: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "neq", "order", "limit"]) chain[method] = () => chain;
+    for (const method of ["select", "eq", "neq", "in", "order", "limit"])
+      chain[method] = () => chain;
     chain["maybeSingle"] = () => Promise.resolve(result);
     chain["then"] = (resolve: (value: unknown) => unknown) => resolve(result);
     chain["insert"] = (row: Record<string, unknown>) => {
@@ -154,6 +172,10 @@ describe("applications assistant: a full review", () => {
     expect(sentBody).not.toContain("sam@example.com");
     expect(sentBody).not.toContain("07000000000");
     expect(sentBody).not.toContain("secret-token");
+    // The conversation so far goes with it, so a draft can follow the thread.
+    expect(sentBody).toContain("photo ID is required for all listed firms");
+    expect(sentBody).toContain("Asked on 2026-11-22 for: document_insurance, document_identity");
+    expect(sentBody).toContain("We need your photo ID and insurance certificate");
     expect(downloads).toEqual(["a/insurance.pdf"]);
 
     expect(run.outcome).toBe("ok");

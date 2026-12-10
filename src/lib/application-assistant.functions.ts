@@ -50,6 +50,7 @@ export const runApplicationAssistant = createServerFn({ method: "POST" })
     }
     const { runAssistantForApplication, loadAssistantState } =
       await import("@/lib/application-assistant.server");
-    await runAssistantForApplication(supabaseAdmin, data.id, context.userId);
+    const email = (context as { claims?: { email?: string } }).claims?.email ?? null;
+    await runAssistantForApplication(supabaseAdmin, data.id, context.userId, email);
     return loadAssistantState(supabaseAdmin, data.id);
   });

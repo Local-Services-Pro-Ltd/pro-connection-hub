@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { emailApplicant } from "@/lib/applications.functions";
+import { emailApplicant, listProApplicationAudit } from "@/lib/applications.functions";
 
 /**
  * Write and send a message to a firm that applied, without leaving the page.
@@ -31,6 +31,16 @@ export function AdminApplicationEmail({
   );
   const [message, setMessage] = useState(initial?.message ?? "");
   const [reviewing, setReviewing] = useState(false);
+
+  // Emails already sent to this firm from this page, newest first.
+  const loadHistory = useServerFn(listProApplicationAudit);
+  const sent = useQuery({
+    queryKey: ["admin-applications", "audit", "emails", applicationId],
+    queryFn: async () =>
+      (await loadHistory({ data: { applicationId } })).filter(
+        (entry) => entry.action === "emailed",
+      ),
+  });
 
   // The box grows with the message, so the whole email stays in view.
   const box = useRef<HTMLTextAreaElement>(null);
@@ -83,6 +93,24 @@ export function AdminApplicationEmail({
         To <span className="font-medium text-foreground">{email}</span>, sent from TradesmanFinder.
         Replies go to hello@tradesmanfinder.org. The message is saved in this application's history.
       </p>
+      {(sent.data ?? []).length > 0 && (
+        <details className="rounded-sm border border-border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            Emails already sent to this firm ({(sent.data ?? []).length})
+          </summary>
+          <ul className="mt-3 grid gap-3">
+            {(sent.data ?? []).map((entry) => (
+              <li key={entry.id} className="border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground">
+                  {new Date(entry.created_at).toLocaleString("en-GB")}
+                  {entry.changed_by_email ? ` · sent by ${entry.changed_by_email}` : ""}
+                </p>
+                <p className="mt-1 whitespace-pre-line text-foreground">{entry.reviewer_note}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <label className="grid gap-1 text-sm">
         <span className="font-medium">Subject</span>
         <input

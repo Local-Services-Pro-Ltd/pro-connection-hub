@@ -435,7 +435,13 @@ function AdminApplications() {
                       {entry.action.replaceAll("_", " ")}
                       {entry.from_status ? ` — from ${entry.from_status.replace("_", " ")}` : ""}
                       {entry.changed_by_email ? ` · ${entry.changed_by_email}` : " · system"}
-                      {entry.reviewer_note ? ` · "${entry.reviewer_note}"` : ""}
+                      {entry.reviewer_note
+                        ? ` · "${
+                            entry.reviewer_note.length > 220
+                              ? `${entry.reviewer_note.replace(/\s+/g, " ").slice(0, 220)}…`
+                              : entry.reviewer_note
+                          }"`
+                        : ""}
                     </span>
                     <span>{new Date(entry.created_at).toLocaleString("en-GB")}</span>
                   </li>

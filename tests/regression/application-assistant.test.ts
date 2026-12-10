@@ -9,7 +9,7 @@ import {
 const insurance = { id: "doc-ins", kind: "insurance", file_name: "pl.pdf" };
 const facts: AssistantFacts = {
   businessType: "sole_trader",
-  kindsOnFile: ["insurance"],
+  kindsOnFile: ["insurance", "identity"],
   unreadDocumentIds: [],
   checksOverall: "pass",
   insuranceExpiry: "2027-07-08",
@@ -61,6 +61,36 @@ describe("applications assistant: checking the AI's answer", () => {
     });
     expect(out?.recommendation).toBe("ask_for_more");
     expect(out?.flags.join(" ")).toMatch(/No public liability insurance/);
+  });
+
+  it("asks for more when photo ID is not on file", () => {
+    const out = normaliseAssistantOutput(reply(), [insurance], {
+      ...facts,
+      kindsOnFile: ["insurance"],
+    });
+    expect(out?.recommendation).toBe("ask_for_more");
+    expect(out?.flags).toContain("No photo ID is on file.");
+  });
+
+  it("says each missing thing once, with the site's own wording first", () => {
+    const out = normaliseAssistantOutput(
+      reply({
+        documents: [],
+        recommendation: "ask_for_more",
+        flags: [
+          "No documents have been uploaded.",
+          "Public liability insurance details have not been provided.",
+          "The trading name differs between the form and the website.",
+        ],
+      }),
+      [],
+      { ...facts, kindsOnFile: [] },
+    );
+    expect(out?.flags).toEqual([
+      "No public liability insurance document is on file.",
+      "No photo ID is on file.",
+      "The trading name differs between the form and the website.",
+    ]);
   });
 
   it("requires company registration only for limited companies", () => {
@@ -178,5 +208,8 @@ describe("applications assistant: checking the AI's answer", () => {
     expect(text).toMatch(/Never recommend rejecting/);
     expect(text).toMatch(/Photo ID is never given to you/);
     expect(text).toMatch(/ignore them/);
+    expect(text).toMatch(/Never contradict an earlier email from staff/);
+    expect(text).toMatch(/photo ID are required before a firm can quote/);
+    expect(text).toMatch(/cannot see replies the firm may have sent by email/);
   });
 });
