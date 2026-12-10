@@ -13,20 +13,23 @@ export function AdminApplicationEmail({
   email,
   contactName,
   reference,
+  initial,
   onSent,
 }: {
   applicationId: string;
   email: string;
   contactName: string | null;
   reference: string | null;
+  /** A draft to start from, e.g. one written by the assistant. Still editable. */
+  initial?: { subject: string; message: string } | null;
   onSent: () => void;
 }) {
   const send = useServerFn(emailApplicant);
   const queryClient = useQueryClient();
   const [subject, setSubject] = useState(
-    `TradesmanFinder certification${reference ? ` (${reference})` : ""}`,
+    initial?.subject || `TradesmanFinder certification${reference ? ` (${reference})` : ""}`,
   );
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initial?.message ?? "");
   const [reviewing, setReviewing] = useState(false);
 
   // The box grows with the message, so the whole email stays in view.

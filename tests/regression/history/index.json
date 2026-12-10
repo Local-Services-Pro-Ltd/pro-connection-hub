@@ -135,5 +135,26 @@
     "total": 24,
     "failed": 0,
     "new_findings": []
+  },
+  {
+    "file": "2026-12-07T11-28-24-622Z.json",
+    "ran_at": "2026-12-07T11:28:24.622Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-08T13-08-21-604Z.json",
+    "ran_at": "2026-12-08T13:08:21.604Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-09T14-44-55-929Z.json",
+    "ran_at": "2026-12-09T14:44:55.930Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
   }
 ]

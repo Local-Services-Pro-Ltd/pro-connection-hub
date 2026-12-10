@@ -639,7 +639,8 @@ function Join() {
                 {mutation.isPending ? "Sending…" : "Send application"}
               </button>
               <p className="mt-4 text-xs text-muted-foreground">
-                We use your details only to review your application and contact you about it. See
+                We use your details only to review your application and contact you about it. We use
+                an AI tool to help our staff read applications. A person makes every decision. See
                 our{" "}
                 <Link to="/privacy" className="text-primary underline">
                   privacy notice

@@ -161,6 +161,74 @@ export type Database = {
           },
         ]
       }
+      application_assistant_runs: {
+        Row: {
+          application_id: string
+          created_at: string
+          documents: Json
+          documents_seen: number
+          draft_body: string | null
+          draft_subject: string | null
+          duration_ms: number | null
+          error: string | null
+          flags: Json
+          id: string
+          latest_document_at: string | null
+          model: string | null
+          outcome: string
+          reasons: Json
+          recommendation: string | null
+          summary: string | null
+          triggered_by: string | null
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          documents?: Json
+          documents_seen?: number
+          draft_body?: string | null
+          draft_subject?: string | null
+          duration_ms?: number | null
+          error?: string | null
+          flags?: Json
+          id?: string
+          latest_document_at?: string | null
+          model?: string | null
+          outcome: string
+          reasons?: Json
+          recommendation?: string | null
+          summary?: string | null
+          triggered_by?: string | null
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          documents?: Json
+          documents_seen?: number
+          draft_body?: string | null
+          draft_subject?: string | null
+          duration_ms?: number | null
+          error?: string | null
+          flags?: Json
+          id?: string
+          latest_document_at?: string | null
+          model?: string | null
+          outcome?: string
+          reasons?: Json
+          recommendation?: string | null
+          summary?: string | null
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_assistant_runs_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "pro_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_verification_runs: {
         Row: {
           application_id: string
