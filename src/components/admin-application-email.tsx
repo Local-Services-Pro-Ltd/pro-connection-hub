@@ -90,7 +90,7 @@ export function AdminApplicationEmail({
       }}
     >
       <p className="text-sm text-muted-foreground">
-        To <span className="font-medium text-foreground">{email}</span>, sent from TradesmanFinder.
+        To <span className="font-medium text-foreground">{email}</span>, sent from TradesmanFinder.{" "}
         {repliesArriveHere
           ? "Replies come back to this page."
           : "Replies go to hello@tradesmanfinder.org."}{" "}

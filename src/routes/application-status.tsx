@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BadgeCheck, Clock, Search, XCircle } from "lucide-react";
+import { BadgeCheck, Clock, RefreshCw, Search, XCircle } from "lucide-react";
 import { Section, SectionHead } from "@/components/layout-bits";
 import { toast } from "sonner";
 import {
@@ -102,41 +102,70 @@ function ApplicationStatusPage() {
 
   return (
     <>
-      <Section>
-        <SectionHead
-          eyebrow="Certification"
-          title="Track your application."
-          sub="Paste the tracking link from your confirmation email — or the reference token in it — to see exactly where your firm is in the vetting process."
-        />
-
-        <form
-          className="mt-8 flex max-w-xl flex-wrap gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const next = entered.trim().split("token=").pop() ?? "";
-            void navigate({ search: next ? { token: next } : {} });
-          }}
-        >
-          <label className="sr-only" htmlFor="tracking-token">
-            Tracking token
-          </label>
-          <input
-            id="tracking-token"
-            value={entered}
-            onChange={(e) => setEntered(e.target.value)}
-            placeholder="Paste your tracking link or token"
-            className="min-w-0 flex-1 rounded-sm border border-input bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+      {token ? (
+        // Arrived from the button in an email (or after a search): lead with the
+        // application itself, so its status is on screen without scrolling.
+        <Section className="!pb-0 !pt-10 lg:!pt-14">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0 max-w-2xl">
+              <p className="eyebrow">Certification</p>
+              <h1 className="mt-2 text-3xl leading-tight sm:text-4xl">Your application</h1>
+              <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+                This page always shows the latest on your application. To come back to it, use the
+                button in any email from us, or bookmark this page.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void status.refetch()}
+              disabled={status.isFetching}
+              className="inline-flex items-center gap-2 rounded-sm border border-border-strong px-4 py-2.5 font-display text-sm font-semibold hover:border-primary hover:text-primary disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${status.isFetching ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              {status.isFetching ? "Checking…" : "Check for updates"}
+            </button>
+          </div>
+        </Section>
+      ) : (
+        <Section>
+          <SectionHead
+            eyebrow="Certification"
+            title="Track your application."
+            sub="The quickest way here is the “Track your application” button in the email we sent when you applied. If you only have the link from that email, paste it below."
           />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 rounded-sm bg-primary px-5 py-3 font-display text-sm font-semibold text-primary-foreground"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" /> Check status
-          </button>
-        </form>
-      </Section>
 
-      <Section className="border-t border-border bg-surface">
+          <form
+            className="mt-8 flex max-w-xl flex-wrap gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const next = entered.trim().split("token=").pop() ?? "";
+              void navigate({ search: next ? { token: next } : {} });
+            }}
+          >
+            <label className="sr-only" htmlFor="tracking-token">
+              Tracking token
+            </label>
+            <input
+              id="tracking-token"
+              value={entered}
+              onChange={(e) => setEntered(e.target.value)}
+              placeholder="Paste the link from your email"
+              className="min-w-0 flex-1 rounded-sm border border-input bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-sm bg-primary px-5 py-3 font-display text-sm font-semibold text-primary-foreground"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" /> Check status
+            </button>
+          </form>
+        </Section>
+      )}
+
+      <Section className={token ? "!pt-8 lg:!pt-10" : "border-t border-border bg-surface"}>
         {!token ? (
           <p className="max-w-2xl text-muted-foreground">
             Haven't applied yet?{" "}
@@ -288,6 +317,15 @@ function ApplicationStatusPage() {
             )}
           </div>
         ) : null}
+        {token && (
+          <p className="mx-auto mt-10 max-w-3xl text-sm text-muted-foreground">
+            Looking for a different application?{" "}
+            <Link to="/application-status" search={{}} className="text-primary underline">
+              Look one up
+            </Link>
+            .
+          </p>
+        )}
       </Section>
     </>
   );
