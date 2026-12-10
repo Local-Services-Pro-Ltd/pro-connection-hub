@@ -55,24 +55,37 @@ async function handler({ request }: { request: Request }): Promise<Response> {
   const emailId = typeof event.data?.["email_id"] === "string" ? event.data["email_id"] : "";
   if (!emailId) return json({ error: "bad_request" }, 400);
 
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { storeReceivedEmail } = await import("@/lib/application-inbound.server");
-  const result = await storeReceivedEmail(supabaseAdmin, {
-    email_id: emailId,
-    from: typeof event.data?.["from"] === "string" ? event.data["from"] : undefined,
-    to: Array.isArray(event.data?.["to"]) ? (event.data["to"] as string[]) : undefined,
-    subject: typeof event.data?.["subject"] === "string" ? event.data["subject"] : undefined,
-    attachments: Array.isArray(event.data?.["attachments"])
-      ? (event.data["attachments"] as Array<{ filename?: string; content_type?: string }>)
-      : undefined,
-  });
-
-  if (!result.stored && !result.duplicate) {
-    console.error("[inbound] could not store reply", result.error);
+  // Whatever goes wrong from here is written to the access log with its
+  // reason, so a failed delivery can be diagnosed without guesswork.
+  const fail = async (reason: string) => {
+    console.error("[inbound] could not store reply", reason);
+    await logApiDenial(request, {
+      bucket: "api:inbound-email",
+      outcome: "bad_request",
+      status: 500,
+      detail: `store failed: ${reason}`.slice(0, 400),
+    });
     // A 500 makes Resend try again later.
-    return json({ error: "store_failed" }, 500);
+    return json({ error: "store_failed", detail: reason.slice(0, 200) }, 500);
+  };
+
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { storeReceivedEmail } = await import("@/lib/application-inbound.server");
+    const result = await storeReceivedEmail(supabaseAdmin, {
+      email_id: emailId,
+      from: typeof event.data?.["from"] === "string" ? event.data["from"] : undefined,
+      to: Array.isArray(event.data?.["to"]) ? (event.data["to"] as string[]) : undefined,
+      subject: typeof event.data?.["subject"] === "string" ? event.data["subject"] : undefined,
+      attachments: Array.isArray(event.data?.["attachments"])
+        ? (event.data["attachments"] as Array<{ filename?: string; content_type?: string }>)
+        : undefined,
+    });
+    if (!result.stored && !result.duplicate) return await fail(result.error);
+    return json({ ok: true, duplicate: result.duplicate });
+  } catch (error) {
+    return await fail(error instanceof Error ? `${error.name}: ${error.message}` : String(error));
   }
-  return json({ ok: true, duplicate: result.duplicate });
 }
 
 export const Route = createFileRoute("/api/public/inbound-email")({

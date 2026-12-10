@@ -35,7 +35,13 @@ async function fetchReceivedEmail(emailId: string, key: string) {
     { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) },
   );
   if (!response.ok) {
-    throw new Error(`Resend answered ${response.status} when fetching the reply.`);
+    let detail = "";
+    try {
+      detail = (await response.text()).replace(/\s+/g, " ").slice(0, 160);
+    } catch {
+      // Ignore an unreadable error body.
+    }
+    throw new Error(`Resend answered ${response.status} when fetching the reply. ${detail}`.trim());
   }
   return (await response.json()) as {
     from?: string;
