@@ -57,6 +57,7 @@ function applicationBrief(
   app: Record<string, unknown>,
   documents: DocumentRow[],
   sentIds: Set<string>,
+  thread: ThreadEntry[],
 ): string {
   const verification = (app["verification"] ?? null) as {
     overall?: string;
@@ -77,6 +78,28 @@ function applicationBrief(
     `About the firm (their words): ${String(app["about"] ?? "").slice(0, 1200)}`,
     `Current status: ${String(app["status"] ?? "")}`,
     `Today's date: ${new Date().toISOString().slice(0, 10)}`,
+    "",
+    "WHAT STAFF HAVE ALREADY ASKED FOR",
+    app["changes_requested_at"]
+      ? `Asked on ${String(app["changes_requested_at"]).slice(0, 10)} for: ${
+          ((app["requested_fields"] as string[] | null) ?? []).join(", ") || "not itemised"
+        }`
+      : "No formal change request has been made.",
+    app["reviewer_note"]
+      ? `Staff note sent with it: ${String(app["reviewer_note"]).slice(0, 1500)}`
+      : "",
+    app["resubmitted_at"]
+      ? `The firm resubmitted on ${String(app["resubmitted_at"]).slice(0, 10)}${
+          app["applicant_message"]
+            ? `, saying: ${String(app["applicant_message"]).slice(0, 800)}`
+            : ""
+        }`
+      : "The firm has not resubmitted through the site.",
+    "",
+    "CONVERSATION SO FAR (oldest first; replies the firm sent by email are not visible)",
+    thread.length === 0
+      ? "Nothing has been sent to or received from the firm through the site yet."
+      : thread.map((entry) => `[${entry.at.slice(0, 10)}] ${entry.what}`).join("\n\n"),
     "",
     "AUTOMATIC CHECKS",
     verification?.checks?.length
@@ -101,6 +124,47 @@ function applicationBrief(
           .join("\n"),
   ];
   return lines.join("\n");
+}
+
+type ThreadEntry = { at: string; what: string };
+
+/**
+ * Everything exchanged with the firm through the site, oldest first: emails
+ * staff sent (in full), automatic reminders, documents the firm uploaded and
+ * resubmissions. Email replies from the firm go to the shared mailbox and are
+ * not visible to the site.
+ */
+async function loadThread(client: Client, applicationId: string): Promise<ThreadEntry[]> {
+  const { data } = await client
+    .from("pro_application_audit")
+    .select("action, reviewer_note, created_at")
+    .eq("application_id", applicationId)
+    .in("action", [
+      "submitted",
+      "emailed",
+      "changes_requested",
+      "reminder_sent",
+      "document_uploaded",
+      "resubmitted",
+    ])
+    .order("created_at", { ascending: true })
+    .limit(60);
+  const entries: ThreadEntry[] = [];
+  for (const row of data ?? []) {
+    const note = String(row.reviewer_note ?? "").slice(0, 4500);
+    const at = String(row.created_at);
+    if (row.action === "submitted") entries.push({ at, what: "The firm applied." });
+    else if (row.action === "emailed")
+      entries.push({ at, what: `Staff emailed the firm:\n${note}` });
+    else if (row.action === "changes_requested")
+      entries.push({ at, what: `Staff asked the firm for changes, with this note: ${note}` });
+    else if (row.action === "reminder_sent")
+      entries.push({ at, what: `An automatic reminder email was sent to the firm. ${note}` });
+    else if (row.action === "document_uploaded")
+      entries.push({ at, what: `The firm uploaded a document (${note}).` });
+    else entries.push({ at, what: `The firm resubmitted the application. ${note}` });
+  }
+  return entries;
 }
 
 class AssistantCallError extends Error {}
@@ -213,7 +277,7 @@ export async function loadAssistantState(
   client: Client,
   applicationId: string,
 ): Promise<AssistantState> {
-  const [{ data: runRow }, { data: docs }, { data: app }] = await Promise.all([
+  const [{ data: runRow }, { data: docs }, { data: app }, { data: lastEmail }] = await Promise.all([
     client
       .from("application_assistant_runs")
       .select("*")
@@ -227,6 +291,14 @@ export async function loadAssistantState(
       .eq("application_id", applicationId)
       .neq("status", "rejected"),
     client.from("pro_applications").select("resubmitted_at").eq("id", applicationId).maybeSingle(),
+    client
+      .from("pro_application_audit")
+      .select("created_at")
+      .eq("application_id", applicationId)
+      .eq("action", "emailed")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   const available = Boolean(aiApiKey());
   if (!runRow) return { run: null, stale: true, available };
@@ -236,9 +308,11 @@ export async function loadAssistantState(
   const newerDocument = documents.some((d) => String(d.created_at) > ranAt);
   const countChanged = documents.length !== Number(row["documents_seen"] ?? 0);
   const resubmitted = app?.resubmitted_at ? String(app.resubmitted_at) > ranAt : false;
+  // An email sent after the review changes the conversation the draft follows.
+  const emailedSince = lastEmail?.created_at ? String(lastEmail.created_at) > ranAt : false;
   return {
     run: rowToRun(row),
-    stale: newerDocument || countChanged || resubmitted,
+    stale: newerDocument || countChanged || resubmitted || emailedSince,
     available,
   };
 }
@@ -252,13 +326,14 @@ export async function runAssistantForApplication(
   client: Client,
   applicationId: string,
   triggeredBy: string | null,
+  triggeredByEmail: string | null = null,
 ): Promise<AssistantRun> {
   const startedAt = Date.now();
 
   const { data: app, error: appError } = await client
     .from("pro_applications")
     .select(
-      "id, company, contact_name, business_type, trade_slug, postcode, years, companies_house, insurance_provider, insurance_expiry, accreditations, about, status, reference, verification",
+      "id, company, contact_name, business_type, trade_slug, postcode, years, companies_house, insurance_provider, insurance_expiry, accreditations, about, status, reference, verification, reviewer_note, requested_fields, changes_requested_at, resubmitted_at, applicant_message",
     )
     .eq("id", applicationId)
     .maybeSingle();
@@ -342,10 +417,12 @@ export async function runAssistantForApplication(
 
   let output;
   try {
+    const thread = await loadThread(client, applicationId);
     const brief = applicationBrief(
       app as Record<string, unknown>,
       documents,
       new Set(sent.map((d) => d.id)),
+      thread,
     );
     const raw =
       provider === "gemini"
@@ -418,6 +495,7 @@ export async function runAssistantForApplication(
         600,
       ),
     changed_by: triggeredBy,
+    changed_by_email: triggeredByEmail,
   });
 
   return run;

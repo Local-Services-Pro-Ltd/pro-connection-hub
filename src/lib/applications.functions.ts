@@ -865,7 +865,10 @@ export const emailApplicant = createServerFn({ method: "POST" })
     });
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const summary = `${data.subject} — ${data.message}`.replace(/\s+/g, " ").slice(0, 600);
+    // The whole email is kept, so staff (and the assistant) can read back
+    // exactly what was sent. History shows a shortened line.
+    const record = `Subject: ${data.subject}\n\n${data.message}`;
+    const sender = (context as { claims?: { email?: string } }).claims?.email ?? null;
     await supabaseAdmin.from("pro_application_audit").insert({
       application_id: data.id,
       reference: row.reference ?? null,
@@ -874,9 +877,10 @@ export const emailApplicant = createServerFn({ method: "POST" })
       from_status: null,
       to_status: row.status ?? "",
       reviewer_note: result.sent
-        ? summary
-        : `Not sent: this address has unsubscribed or bounced. ${summary}`.slice(0, 600),
+        ? record
+        : `Not sent: this address has unsubscribed or bounced.\n\n${record}`,
       changed_by: context.userId,
+      changed_by_email: sender,
     });
 
     return { sent: result.sent, to: row.email };

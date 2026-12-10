@@ -72,7 +72,8 @@ export function AdminApplicationAssistant({
           </p>
           <p className="text-muted-foreground">
             An AI tool's reading of this application. It only advises: you approve, reject and send.
-            It cannot tell a forged document from a real one.
+            It cannot tell a forged document from a real one, and it cannot see replies the firm
+            sent by email.
           </p>
         </div>
         {data?.available !== false && (
@@ -104,7 +105,8 @@ export function AdminApplicationAssistant({
 
       {latest && data?.stale && !working && (
         <p className="rounded-sm border border-primary px-3 py-2 text-foreground">
-          Something changed after this review (a new document or a resubmission). Press Re-check.
+          Something changed after this review (a new document, a resubmission or an email you sent).
+          Press Re-check.
         </p>
       )}
 
