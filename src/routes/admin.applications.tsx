@@ -15,6 +15,7 @@ import {
 import { AdminApplicationReview } from "@/components/admin-application-review";
 import { AdminApplicationEmail } from "@/components/admin-application-email";
 import { AdminApplicationAssistant } from "@/components/admin-application-assistant";
+import { listReplyOverview } from "@/lib/application-messages.functions";
 import { OPEN_STATUSES } from "@/lib/application-verification";
 
 const STATUSES = [
@@ -63,6 +64,7 @@ function AdminApplications() {
   const load = useServerFn(listProApplications);
   const review = useServerFn(reviewProApplication);
   const auditLoad = useServerFn(listProApplicationAudit);
+  const repliesLoad = useServerFn(listReplyOverview);
   const [filter, setFilter] = useState<string>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
@@ -94,6 +96,15 @@ function AdminApplications() {
         data: openAudit ? { applicationId: openAudit } : {},
       }),
   });
+
+  // Replies firms have sent to the applications reply address.
+  const replies = useQuery({
+    queryKey: ["admin-applications", "replies"],
+    enabled: isAdmin === true,
+    queryFn: () => repliesLoad(),
+    refetchInterval: 120_000,
+  });
+  const [showUnmatched, setShowUnmatched] = useState(false);
 
   const mutation = useMutation({
     mutationFn: (vars: { id: string; status: string; note?: string; notify?: boolean }) =>
@@ -270,6 +281,39 @@ function AdminApplications() {
         </button>
       </div>
 
+      {(replies.data?.unmatched ?? []).length > 0 && (
+        <div className="mt-6 rounded-md border border-primary bg-card p-4 text-sm">
+          <button
+            type="button"
+            onClick={() => setShowUnmatched((v) => !v)}
+            className="font-display text-xs font-semibold uppercase tracking-widest text-primary"
+          >
+            Unmatched replies ({replies.data!.unmatched.length}) · {showUnmatched ? "hide" : "show"}
+          </button>
+          <p className="mt-1 text-muted-foreground">
+            Emails sent to the applications reply address that did not match any application.
+          </p>
+          {showUnmatched && (
+            <ul className="mt-3 grid gap-3">
+              {replies.data!.unmatched.map((reply) => (
+                <li key={reply.id} className="border-t border-border pt-3">
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(reply.at).toLocaleString("en-GB")} · {reply.from}
+                  </p>
+                  {reply.subject && <p className="mt-1 font-medium">{reply.subject}</p>}
+                  <p className="mt-1 whitespace-pre-line">{reply.body}</p>
+                  {reply.attachments.length > 0 && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Attachments not shown: {reply.attachments.join(", ")}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       <ul className="mt-6 grid gap-4">
         {rows.map((a) => (
           <li key={a.id} className="rounded-md border border-border bg-card p-6">
@@ -385,6 +429,11 @@ function AdminApplications() {
                 className="rounded-sm border border-border px-3 py-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary"
               >
                 {openEmail === a.id ? "Close email" : "Email firm"}
+                {replies.data?.perApplication[a.id]
+                  ? ` · ${replies.data.perApplication[a.id]!.count} ${
+                      replies.data.perApplication[a.id]!.count === 1 ? "reply" : "replies"
+                    }`
+                  : ""}
               </button>
             </div>
 

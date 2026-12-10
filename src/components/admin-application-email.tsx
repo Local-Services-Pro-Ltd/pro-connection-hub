@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { emailApplicant, listProApplicationAudit } from "@/lib/applications.functions";
+import { emailApplicant } from "@/lib/applications.functions";
+import { listApplicationConversation } from "@/lib/application-messages.functions";
 
 /**
  * Write and send a message to a firm that applied, without leaving the page.
@@ -32,15 +33,14 @@ export function AdminApplicationEmail({
   const [message, setMessage] = useState(initial?.message ?? "");
   const [reviewing, setReviewing] = useState(false);
 
-  // Emails already sent to this firm from this page, newest first.
-  const loadHistory = useServerFn(listProApplicationAudit);
-  const sent = useQuery({
-    queryKey: ["admin-applications", "audit", "emails", applicationId],
-    queryFn: async () =>
-      (await loadHistory({ data: { applicationId } })).filter(
-        (entry) => entry.action === "emailed",
-      ),
+  // Everything sent to and received from this firm on this page, oldest first.
+  const loadConversation = useServerFn(listApplicationConversation);
+  const conversation = useQuery({
+    queryKey: ["admin-applications", "audit", "conversation", applicationId],
+    queryFn: () => loadConversation({ data: { id: applicationId } }),
   });
+  const entries = conversation.data?.entries ?? [];
+  const repliesArriveHere = conversation.data?.repliesArriveHere ?? false;
 
   // The box grows with the message, so the whole email stays in view.
   const box = useRef<HTMLTextAreaElement>(null);
@@ -91,21 +91,46 @@ export function AdminApplicationEmail({
     >
       <p className="text-sm text-muted-foreground">
         To <span className="font-medium text-foreground">{email}</span>, sent from TradesmanFinder.
-        Replies go to hello@tradesmanfinder.org. The message is saved in this application's history.
+        {repliesArriveHere
+          ? "Replies come back to this page."
+          : "Replies go to hello@tradesmanfinder.org."}{" "}
+        The message is saved in this application's history.
       </p>
-      {(sent.data ?? []).length > 0 && (
-        <details className="rounded-sm border border-border p-3 text-sm">
+      {entries.length > 0 && (
+        <details className="rounded-sm border border-border p-3 text-sm" open>
           <summary className="cursor-pointer font-medium">
-            Emails already sent to this firm ({(sent.data ?? []).length})
+            Conversation with this firm ({entries.length})
           </summary>
           <ul className="mt-3 grid gap-3">
-            {(sent.data ?? []).map((entry) => (
-              <li key={entry.id} className="border-t border-border pt-3">
+            {entries.map((entry) => (
+              <li
+                key={entry.id}
+                className={`rounded-sm border p-3 ${
+                  entry.direction === "received" ? "border-primary bg-background" : "border-border"
+                }`}
+              >
                 <p className="text-xs text-muted-foreground">
-                  {new Date(entry.created_at).toLocaleString("en-GB")}
-                  {entry.changed_by_email ? ` · sent by ${entry.changed_by_email}` : ""}
+                  <span className="font-semibold text-foreground">
+                    {entry.direction === "received" ? "Reply from the firm" : "You sent"}
+                  </span>{" "}
+                  · {new Date(entry.at).toLocaleString("en-GB")}
+                  {entry.who ? ` · ${entry.who}` : ""}
                 </p>
-                <p className="mt-1 whitespace-pre-line text-foreground">{entry.reviewer_note}</p>
+                {entry.direction === "received" && !entry.senderMatches && (
+                  <p className="mt-1 text-xs font-medium text-destructive">
+                    Sent from an address that is not the one on the application.
+                  </p>
+                )}
+                {entry.subject && (
+                  <p className="mt-1 font-medium text-foreground">{entry.subject}</p>
+                )}
+                <p className="mt-1 whitespace-pre-line text-foreground">{entry.body}</p>
+                {entry.attachments.length > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Attached to their email, not shown here: {entry.attachments.join(", ")}. Ask the
+                    firm to upload documents using their link.
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -133,8 +158,7 @@ export function AdminApplicationEmail({
             ))}
             <p className="mt-6 border-t border-neutral-200 pt-4 text-[13px] leading-6 text-neutral-500">
               This message is about your application to join TradesmanFinder
-              {reference ? ` (reference ${reference})` : ""}. To answer, reply to this email or
-              write to hello@tradesmanfinder.org.
+              {reference ? ` (reference ${reference})` : ""}. To answer, reply to this email.
             </p>
           </div>
           <p className="text-xs text-muted-foreground">

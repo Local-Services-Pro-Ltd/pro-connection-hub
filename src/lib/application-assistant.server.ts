@@ -96,7 +96,7 @@ function applicationBrief(
         }`
       : "The firm has not resubmitted through the site.",
     "",
-    "CONVERSATION SO FAR (oldest first; replies the firm sent by email are not visible)",
+    "CONVERSATION SO FAR (oldest first)",
     thread.length === 0
       ? "Nothing has been sent to or received from the firm through the site yet."
       : thread.map((entry) => `[${entry.at.slice(0, 10)}] ${entry.what}`).join("\n\n"),
@@ -164,6 +164,30 @@ async function loadThread(client: Client, applicationId: string): Promise<Thread
       entries.push({ at, what: `The firm uploaded a document (${note}).` });
     else entries.push({ at, what: `The firm resubmitted the application. ${note}` });
   }
+  // Replies the firm sent to the applications reply address.
+  const { data: replies } = await client
+    .from("application_messages")
+    .select("from_address, subject, body_text, attachments, sender_matches, received_at")
+    .eq("application_id", applicationId)
+    .order("received_at", { ascending: true })
+    .limit(40);
+  for (const reply of replies ?? []) {
+    const files = Array.isArray(reply.attachments) ? reply.attachments.length : 0;
+    entries.push({
+      at: String(reply.received_at),
+      what: [
+        `The firm replied by email${reply.sender_matches ? "" : " (from an address that is NOT the one on the application)"}.`,
+        `Subject: ${reply.subject ?? ""}`,
+        String(reply.body_text ?? "").slice(0, 3000),
+        files > 0
+          ? `They attached ${files} file${files === 1 ? "" : "s"} to the email. Email attachments are not on file and you cannot see them.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+  entries.sort((a, b) => a.at.localeCompare(b.at));
   return entries;
 }
 
@@ -277,7 +301,13 @@ export async function loadAssistantState(
   client: Client,
   applicationId: string,
 ): Promise<AssistantState> {
-  const [{ data: runRow }, { data: docs }, { data: app }, { data: lastEmail }] = await Promise.all([
+  const [
+    { data: runRow },
+    { data: docs },
+    { data: app },
+    { data: lastEmail },
+    { data: lastReply },
+  ] = await Promise.all([
     client
       .from("application_assistant_runs")
       .select("*")
@@ -299,6 +329,13 @@ export async function loadAssistantState(
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    client
+      .from("application_messages")
+      .select("received_at")
+      .eq("application_id", applicationId)
+      .order("received_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   const available = Boolean(aiApiKey());
   if (!runRow) return { run: null, stale: true, available };
@@ -310,9 +347,10 @@ export async function loadAssistantState(
   const resubmitted = app?.resubmitted_at ? String(app.resubmitted_at) > ranAt : false;
   // An email sent after the review changes the conversation the draft follows.
   const emailedSince = lastEmail?.created_at ? String(lastEmail.created_at) > ranAt : false;
+  const repliedSince = lastReply?.received_at ? String(lastReply.received_at) > ranAt : false;
   return {
     run: rowToRun(row),
-    stale: newerDocument || countChanged || resubmitted || emailedSince,
+    stale: newerDocument || countChanged || resubmitted || emailedSince || repliedSince,
     available,
   };
 }
