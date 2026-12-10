@@ -156,5 +156,12 @@
     "total": 24,
     "failed": 0,
     "new_findings": []
+  },
+  {
+    "file": "2026-12-10T16-46-40-532Z.json",
+    "ran_at": "2026-12-10T16:46:40.533Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
   }
 ]
