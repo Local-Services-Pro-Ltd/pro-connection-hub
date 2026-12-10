@@ -14,6 +14,7 @@ import {
 } from "@/lib/applications.functions";
 import { AdminApplicationReview } from "@/components/admin-application-review";
 import { AdminApplicationEmail } from "@/components/admin-application-email";
+import { AdminApplicationAssistant } from "@/components/admin-application-assistant";
 import { OPEN_STATUSES } from "@/lib/application-verification";
 
 const STATUSES = [
@@ -71,6 +72,12 @@ function AdminApplications() {
   const [notify, setNotify] = useState(true);
   const [openAudit, setOpenAudit] = useState<string | null>(null);
   const [openEmail, setOpenEmail] = useState<string | null>(null);
+  const [openAssistant, setOpenAssistant] = useState<string | null>(null);
+  const [emailDraft, setEmailDraft] = useState<{
+    id: string;
+    subject: string;
+    message: string;
+  } | null>(null);
   const [openReview, setOpenReview] = useState<string | null>(null);
 
   const { data, refetch } = useQuery({
@@ -368,6 +375,12 @@ function AdminApplications() {
                 {openAudit === a.id ? "Hide history" : "History"}
               </button>
               <button
+                onClick={() => setOpenAssistant((cur) => (cur === a.id ? null : a.id))}
+                className="rounded-sm border border-border px-3 py-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary"
+              >
+                {openAssistant === a.id ? "Hide assistant" : "Assistant"}
+              </button>
+              <button
                 onClick={() => setOpenEmail((cur) => (cur === a.id ? null : a.id))}
                 className="rounded-sm border border-border px-3 py-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary"
               >
@@ -386,13 +399,28 @@ function AdminApplications() {
               />
             )}
 
+            {openAssistant === a.id && (
+              <AdminApplicationAssistant
+                applicationId={a.id}
+                onUseDraft={(draft) => {
+                  setEmailDraft({ id: a.id, ...draft });
+                  setOpenEmail(a.id);
+                }}
+              />
+            )}
+
             {openEmail === a.id && (
               <AdminApplicationEmail
+                key={emailDraft?.id === a.id ? `${a.id}:${emailDraft.message.length}` : a.id}
+                initial={emailDraft?.id === a.id ? emailDraft : null}
                 applicationId={a.id}
                 email={a.email}
                 contactName={a.contact_name}
                 reference={a.reference ?? null}
-                onSent={() => setOpenEmail(null)}
+                onSent={() => {
+                  setOpenEmail(null);
+                  setEmailDraft(null);
+                }}
               />
             )}
 
