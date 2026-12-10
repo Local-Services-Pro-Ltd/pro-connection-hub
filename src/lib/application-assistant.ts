@@ -136,6 +136,26 @@ export function draftRuleBroken(subject: string | null, body: string | null): st
   return hit ? hit.rule : null;
 }
 
+/**
+ * The email adds its own "Hello <first name>," and closing note, so a greeting
+ * or sign-off written into the draft would appear twice. Remove a leading
+ * "Hi Sam," / "Hello," / "Dear Sam," and a trailing "Kind regards, ..." block.
+ */
+export function stripGreetingAndSignOff(body: string | null): string | null {
+  if (!body) return body;
+  let out = body.replace(
+    /^\s*(?:hi|hello|dear|good (?:morning|afternoon|evening))\b[^\n,.!]{0,40}[,!.]?\s*/i,
+    "",
+  );
+  out = out.replace(
+    /\n+\s*(?:kind regards|best regards|regards|many thanks|thanks|thank you|yours sincerely|yours faithfully|best wishes|sincerely)[,.!]?\s*(?:\n[^\n]{0,60}){0,3}\s*$/i,
+    "",
+  );
+  out = out.trim();
+  if (!out) return null;
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
 export type NormalisedAssistantOutput = {
   recommendation: AssistantRecommendation;
   summary: string;
@@ -263,7 +283,7 @@ export function normaliseAssistantOutput(
   flags.push(...own, ...others);
 
   let draftSubject = text(raw["draft_subject"], 150);
-  let draftBody = multiline(raw["draft_body"], 3000);
+  let draftBody = stripGreetingAndSignOff(multiline(raw["draft_body"], 3000));
   // No drafted email when the next step is the admin's decision, not a chase.
   if (recommendation !== "ask_for_more") {
     draftSubject = null;

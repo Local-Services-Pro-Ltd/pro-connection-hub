@@ -3,6 +3,7 @@ import {
   assistantInstructions,
   draftRuleBroken,
   normaliseAssistantOutput,
+  stripGreetingAndSignOff,
   type AssistantFacts,
 } from "@/lib/application-assistant";
 
@@ -193,6 +194,27 @@ describe("applications assistant: checking the AI's answer", () => {
       expect(out?.flags.join(" ")).toMatch(/drafted email was withheld/);
     }
     expect(draftRuleBroken("Your application", chaser)).toBeNull();
+  });
+
+  it("removes a greeting and sign-off from a draft, since the email adds its own", () => {
+    expect(
+      stripGreetingAndSignOff(
+        "Hi Big, Thank you for applying. Please send your insurance.\n\nKind regards,\nThe TradesmanFinder Team",
+      ),
+    ).toBe("Thank you for applying. Please send your insurance.");
+    expect(stripGreetingAndSignOff("Hello Sam,\n\nwe need your photo ID.")).toBe(
+      "We need your photo ID.",
+    );
+    expect(stripGreetingAndSignOff("Dear Sir or Madam,\nPlease upload it.")).toBe(
+      "Please upload it.",
+    );
+    // Ordinary openings are left alone.
+    expect(
+      stripGreetingAndSignOff("Thank you for applying. Thanks to your upload we can continue."),
+    ).toBe("Thank you for applying. Thanks to your upload we can continue.");
+    expect(stripGreetingAndSignOff("Highlighting one point: we need your ID.")).toBe(
+      "Highlighting one point: we need your ID.",
+    );
   });
 
   it("rejects an unusable reply outright", () => {
