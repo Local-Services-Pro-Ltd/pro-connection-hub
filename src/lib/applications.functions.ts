@@ -5,6 +5,7 @@ import { createHash } from "crypto";
 import {
   ALLOWED_DOCUMENT_TYPES,
   DOCUMENT_KINDS,
+  DOCUMENT_KIND_LABEL,
   MAX_DOCUMENT_BYTES,
   REQUESTABLE_FIELD_LABEL,
   validateDocumentFile,
@@ -710,6 +711,43 @@ export const reviewApplicationDocument = createServerFn({ method: "POST" })
       })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Say what a document is, e.g. sort a file that arrived by email. Admin-only. */
+export const setApplicationDocumentKind = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; kind: string }) => {
+    if (!input.id) throw new Error("Missing document.");
+    if (!DOCUMENT_KINDS.some((d) => d.key === input.kind))
+      throw new Error("Unknown document type.");
+    return { id: input.id, kind: input.kind };
+  })
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as never);
+    const { data: before } = await context.supabase
+      .from("pro_application_documents")
+      .select("application_id, kind, file_name")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!before) throw new Error("That document could not be found.");
+    if (before.kind === data.kind) return { ok: true };
+    const { error } = await context.supabase
+      .from("pro_application_documents")
+      .update({ kind: data.kind })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("pro_application_audit").insert({
+      application_id: before.application_id,
+      company: "",
+      action: "internal_document_sorted",
+      to_status: "document",
+      reviewer_note: `${before.file_name}: ${DOCUMENT_KIND_LABEL[before.kind] ?? before.kind} → ${DOCUMENT_KIND_LABEL[data.kind] ?? data.kind}`,
+      changed_by_email:
+        ((context.claims as Record<string, unknown> | undefined)?.["email"] as
+          string | undefined) ?? null,
+    });
     return { ok: true };
   });
 

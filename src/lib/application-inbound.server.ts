@@ -6,7 +6,16 @@ import {
   inboundApiKey,
   referenceFromRecipients,
   replyBody,
+  sortAttachments,
+  type InboundAttachment,
 } from "@/lib/application-inbound";
+import {
+  ALLOWED_DOCUMENT_TYPES,
+  EMAILED_DOCUMENT_KIND,
+  MAX_DOCUMENT_BYTES,
+} from "@/lib/application-verification";
+
+const DOCS_BUCKET = "application-docs";
 
 /**
  * Store one reply received from Resend: fetch its text, work out which
@@ -52,6 +61,104 @@ async function fetchReceivedEmail(emailId: string, key: string) {
   };
 }
 
+type StoredAttachment = {
+  filename: string;
+  content_type: string;
+  /** True when the file was kept as a document on the application. */
+  saved?: boolean;
+  /** Why it was not kept, in plain words. */
+  reason?: string;
+};
+
+/**
+ * Keep an email's PDFs and photos as documents on the application, marked
+ * "sent by email" for staff to sort. Never throws: a file that cannot be kept
+ * is reported with its reason and the reply itself is still stored.
+ */
+async function saveAttachments(
+  client: Client,
+  emailId: string,
+  key: string,
+  applicationId: string,
+): Promise<StoredAttachment[] | null> {
+  let list: InboundAttachment[];
+  try {
+    const response = await fetch(
+      `https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}/attachments?limit=50`,
+      { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) },
+    );
+    if (!response.ok) throw new Error(`Resend answered ${response.status}`);
+    const body = (await response.json()) as { data?: InboundAttachment[] };
+    list = Array.isArray(body.data) ? body.data : [];
+  } catch (error) {
+    console.error("[inbound] attachment list failed", error);
+    return null;
+  }
+
+  const { keep, skipped } = sortAttachments(list, {
+    maxBytes: MAX_DOCUMENT_BYTES,
+    allowedTypes: ALLOWED_DOCUMENT_TYPES,
+  });
+  const results: StoredAttachment[] = skipped.map((s) => ({
+    filename: s.fileName,
+    content_type: "",
+    saved: false,
+    reason: s.reason,
+  }));
+
+  for (const [index, file] of keep.entries()) {
+    const failed = (reason: string) =>
+      results.push({ filename: file.fileName, content_type: file.mimeType, saved: false, reason });
+    try {
+      const download = await fetch(file.url, { signal: AbortSignal.timeout(30_000) });
+      if (!download.ok) {
+        failed("could not be fetched");
+        continue;
+      }
+      const bytes = new Uint8Array(await download.arrayBuffer());
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_DOCUMENT_BYTES) {
+        failed(bytes.byteLength === 0 ? "empty file" : "too large");
+        continue;
+      }
+      const extension = ALLOWED_DOCUMENT_TYPES[file.mimeType] ?? "bin";
+      const path = `${applicationId}/${EMAILED_DOCUMENT_KIND}-${Date.now()}-${index}.${extension}`;
+      const { error: uploadError } = await client.storage
+        .from(DOCS_BUCKET)
+        .upload(path, bytes, { contentType: file.mimeType, upsert: false });
+      if (uploadError) {
+        console.error("[inbound] attachment upload failed", uploadError);
+        failed("could not be stored");
+        continue;
+      }
+      const { error: rowError } = await client.from("pro_application_documents").insert({
+        application_id: applicationId,
+        kind: EMAILED_DOCUMENT_KIND,
+        file_path: path,
+        file_name: file.fileName,
+        mime_type: file.mimeType,
+        size_bytes: bytes.byteLength,
+      });
+      if (rowError) {
+        console.error("[inbound] attachment row failed", rowError);
+        failed("could not be recorded");
+        continue;
+      }
+      await client.from("pro_application_audit").insert({
+        application_id: applicationId,
+        company: "",
+        action: "document_uploaded",
+        to_status: "document",
+        reviewer_note: `Sent by email: ${file.fileName}`,
+      });
+      results.push({ filename: file.fileName, content_type: file.mimeType, saved: true });
+    } catch (error) {
+      console.error("[inbound] attachment save failed", error);
+      failed("could not be fetched");
+    }
+  }
+  return results;
+}
+
 export async function storeReceivedEmail(
   client: Client,
   event: ReceivedEvent,
@@ -77,7 +184,7 @@ export async function storeReceivedEmail(
   const recipients = [...(email.to ?? []), ...(event.to ?? [])];
   const subject = (email.subject ?? event.subject ?? "").slice(0, 300);
   const body = replyBody(email.text?.trim() ? email.text : htmlToText(email.html ?? ""));
-  const attachments = (event.attachments ?? [])
+  let attachments: StoredAttachment[] = (event.attachments ?? [])
     .map((a) => ({
       filename: String(a.filename ?? "file").slice(0, 160),
       content_type: String(a.content_type ?? "").slice(0, 80),
@@ -138,6 +245,22 @@ export async function storeReceivedEmail(
     return { stored: false, duplicate: false, error: insertError.message };
   }
 
+  // Files are kept only when the reply came from the address on the
+  // application, so a stranger cannot put files on someone else's application.
+  // This runs after the reply is stored, so one email is never saved twice.
+  let savedCount = 0;
+  if (application && senderMatches && attachments.length > 0) {
+    const saved = await saveAttachments(client, event.email_id, key, application.id);
+    if (saved) {
+      attachments = saved.slice(0, 20);
+      savedCount = saved.filter((a) => a.saved).length;
+      await client
+        .from("application_messages")
+        .update({ attachments })
+        .eq("provider_email_id", event.email_id);
+    }
+  }
+
   if (application) {
     await client.from("pro_application_audit").insert({
       application_id: application.id,
@@ -167,7 +290,11 @@ export async function storeReceivedEmail(
         ...(application?.reference ? [`Reference: ${application.reference}`] : []),
         `Subject: ${subject || "(none)"}`,
         ...(attachments.length
-          ? [`Attachments: ${attachments.length} (not shown on the site)`]
+          ? [
+              savedCount > 0
+                ? `Attachments: ${savedCount} of ${attachments.length} saved under Checks & documents. Open each one and choose what it is.`
+                : `Attachments: ${attachments.length}, none saved to the application.`,
+            ]
           : []),
       ],
       path: "/admin/applications",

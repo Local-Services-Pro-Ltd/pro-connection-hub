@@ -10,6 +10,7 @@ import {
   isValidCompanyNumberFormat,
   normaliseCompanyNumber,
   overallOutcome,
+  EMAILED_DOCUMENT_KIND,
   requiredDocumentKinds,
   type VerificationCheck,
   type VerificationResult,
@@ -205,6 +206,7 @@ async function runChecks(
     .eq("application_id", applicationId)
     .neq("status", "rejected");
   const onFile = new Set((docRows ?? []).map((d) => String(d.kind)));
+  const unsorted = (docRows ?? []).filter((d) => d.kind === EMAILED_DOCUMENT_KIND).length;
   const required = requiredDocumentKinds((row.business_type as string | null) ?? null);
   const missing = required.filter((d) => !onFile.has(d.key));
   const docs = (docRows ?? []).length;
@@ -215,7 +217,9 @@ async function runChecks(
     detail:
       missing.length === 0
         ? `${docs} document${docs === 1 ? "" : "s"} on file, including everything required.`
-        : `Still needed: ${missing.map((d) => d.label).join(", ")}.`,
+        : unsorted > 0
+          ? `${unsorted} file${unsorted === 1 ? "" : "s"} sent by email, waiting for staff to sort. Not yet matched: ${missing.map((d) => d.label).join(", ")}.`
+          : `Still needed: ${missing.map((d) => d.label).join(", ")}.`,
   });
 
   const result: VerificationResult = {

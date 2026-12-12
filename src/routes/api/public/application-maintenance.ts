@@ -4,6 +4,7 @@ import { timingSafeEqual } from "crypto";
 import type { Database } from "@/integrations/supabase/types";
 import { guardPublicRequest } from "@/lib/api-guard.server";
 import {
+  EMAILED_DOCUMENT_KIND,
   requiredDocumentKinds,
   DOCUMENT_KIND_LABEL,
   daysUntil,
@@ -280,7 +281,10 @@ async function run(request: Request): Promise<Response> {
         (d) => !(docs ?? []).some((doc) => doc.kind === d.key && doc.status !== "rejected"),
       );
       const ageDays = (Date.now() - new Date(row.created_at as string).getTime()) / 86_400_000;
-      if (missing.length > 0 && ageDays >= 2) {
+      // Files the firm emailed are waiting for staff to sort. Chasing the firm
+      // for paperwork it may already have sent would be wrong.
+      const unsorted = (docs ?? []).some((doc) => doc.kind === EMAILED_DOCUMENT_KIND);
+      if (missing.length > 0 && ageDays >= 2 && !unsorted) {
         plans.push({
           kind: "documents_pending",
           dedupeKey: `${weekBucket()}:${missing.map((m) => m.key).join(",")}`,

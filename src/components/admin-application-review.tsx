@@ -10,11 +10,14 @@ import {
   requestApplicationChanges,
   reviewApplicationDocument,
   runApplicationVerification,
+  setApplicationDocumentKind,
   type ProApplication,
 } from "@/lib/applications.functions";
 import {
   CHECK_OUTCOME_LABEL,
+  DOCUMENT_KINDS,
   DOCUMENT_KIND_LABEL,
+  EMAILED_DOCUMENT_KIND,
   DOCUMENT_STATUS_LABEL,
   REQUESTABLE_FIELDS,
   formatBytes,
@@ -43,6 +46,7 @@ export function AdminApplicationReview({
 }) {
   const loadDocs = useServerFn(listApplicationDocuments);
   const reviewDoc = useServerFn(reviewApplicationDocument);
+  const setDocKind = useServerFn(setApplicationDocumentKind);
   const verify = useServerFn(runApplicationVerification);
   const requestChanges = useServerFn(requestApplicationChanges);
   const escalate = useServerFn(escalateApplication);
@@ -73,6 +77,16 @@ export function AdminApplicationReview({
       toast.error(e.message);
       void runs.refetch();
     },
+  });
+
+  const kindMutation = useMutation({
+    mutationFn: (vars: { id: string; kind: string }) => setDocKind({ data: vars }),
+    onSuccess: () => {
+      toast.success("Document type saved.");
+      void docs.refetch();
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const docMutation = useMutation({
@@ -208,9 +222,28 @@ export function AdminApplicationReview({
               key={doc.id}
               className="flex flex-wrap items-center gap-2 border-b border-border pb-2 last:border-0"
             >
-              <span className="font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                {DOCUMENT_KIND_LABEL[doc.kind] ?? doc.kind}
-              </span>
+              <select
+                aria-label={`What is ${doc.file_name}?`}
+                value={doc.kind}
+                disabled={kindMutation.isPending}
+                onChange={(e) => kindMutation.mutate({ id: doc.id, kind: e.target.value })}
+                className={`rounded-sm border bg-background px-2 py-1 text-xs ${
+                  doc.kind === EMAILED_DOCUMENT_KIND ? "border-primary" : "border-input"
+                }`}
+              >
+                {doc.kind === EMAILED_DOCUMENT_KIND && (
+                  <option value={EMAILED_DOCUMENT_KIND}>Sent by email: choose what it is</option>
+                )}
+                {DOCUMENT_KINDS.map((d) => (
+                  <option key={d.key} value={d.key}>
+                    {d.label}
+                  </option>
+                ))}
+                {doc.kind !== EMAILED_DOCUMENT_KIND &&
+                  !DOCUMENT_KINDS.some((d) => d.key === doc.kind) && (
+                    <option value={doc.kind}>{DOCUMENT_KIND_LABEL[doc.kind] ?? doc.kind}</option>
+                  )}
+              </select>
               {doc.url ? (
                 <a
                   href={doc.url}

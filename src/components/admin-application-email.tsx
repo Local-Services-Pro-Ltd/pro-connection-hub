@@ -127,8 +127,8 @@ export function AdminApplicationEmail({
                 <p className="mt-1 whitespace-pre-line text-foreground">{entry.body}</p>
                 {entry.attachments.length > 0 && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Attached to their email, not shown here: {entry.attachments.join(", ")}. Ask the
-                    firm to upload documents using their link.
+                    Attached to their email: {entry.attachments.join(", ")}. Saved files are under
+                    Checks &amp; documents, waiting for you to choose what each one is.
                   </p>
                 )}
               </li>

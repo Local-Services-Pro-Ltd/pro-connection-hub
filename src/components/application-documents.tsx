@@ -9,6 +9,7 @@ import {
   DOCUMENT_KINDS,
   DOCUMENT_KIND_LABEL,
   DOCUMENT_STATUS_LABEL,
+  EMAILED_DOCUMENT_KIND,
   documentProgress,
   isDocumentRequired,
   formatBytes,
@@ -47,6 +48,7 @@ export function DocumentTracker({
   const [kind, setKind] = useState<DocumentKind>("insurance");
   const inputRef = useRef<HTMLInputElement>(null);
   const progress = documentProgress(documents, businessType);
+  const emailed = documents.filter((d) => d.kind === EMAILED_DOCUMENT_KIND);
 
   const mutation = useMutation({
     mutationFn: async (file: File) => {
@@ -108,8 +110,28 @@ export function DocumentTracker({
       </div>
       {progress.missing.length > 0 && (
         <p className="mt-3 text-sm text-muted-foreground">
-          Still needed: {progress.missing.join(", ")}.
+          {emailed.length > 0 ? "Not yet matched" : "Still needed"}: {progress.missing.join(", ")}.
         </p>
+      )}
+      {emailed.length > 0 && (
+        <div className="mt-4 rounded-sm border border-primary p-4">
+          <p className="font-display text-sm font-semibold">Received by email ({emailed.length})</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            We have these files. A member of staff will match each one to the right document below,
+            so you do not need to send them again.
+          </p>
+          <ul className="mt-3 grid gap-1.5">
+            {emailed.map((file) => (
+              <li key={file.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <Paperclip className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <span>{file.file_name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatBytes(file.size_bytes)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <ul className="mt-5 grid gap-3">
