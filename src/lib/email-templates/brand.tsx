@@ -77,7 +77,9 @@ const wordmark = {
   fontFamily: "Arial, sans-serif",
   fontSize: "20px",
   fontWeight: 700,
-  color: "#111827",
+  // A mid grey reads on white and on the dark backgrounds some mail apps apply;
+  // near-black vanished in Outlook's dark mode.
+  color: "#6b7280",
   textDecoration: "none",
 };
 const rule = { borderColor: "#e5e7eb", margin: "28px 0 14px" };

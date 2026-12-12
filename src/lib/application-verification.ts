@@ -37,7 +37,7 @@ export const DOCUMENT_KINDS: Array<{
     key: "identity",
     label: "Photo ID",
     hint: "Passport or driving licence for the main contact.",
-    required: false,
+    required: true,
   },
   {
     key: "other",
@@ -101,9 +101,25 @@ export type ApplicationDocument = {
   created_at: string;
 };
 
+/**
+ * Which documents a firm must send. Public liability insurance and photo ID
+ * are needed from everyone before they can quote. Company registration is only
+ * needed from limited companies: sole traders and partnerships are not on the
+ * Companies House register.
+ */
+export function requiredDocumentKinds(businessType: string | null | undefined) {
+  return DOCUMENT_KINDS.filter(
+    (d) => d.required && (d.key !== "companies_house" || businessType === "limited_company"),
+  );
+}
+
+export function isDocumentRequired(kind: string, businessType: string | null | undefined) {
+  return requiredDocumentKinds(businessType).some((d) => d.key === kind);
+}
+
 /** Share of required paperwork that has been sent and verified. */
-export function documentProgress(documents: ApplicationDocument[]) {
-  const required = DOCUMENT_KINDS.filter((d) => d.required);
+export function documentProgress(documents: ApplicationDocument[], businessType?: string | null) {
+  const required = requiredDocumentKinds(businessType);
   const sent = required.filter((d) =>
     documents.some((doc) => doc.kind === d.key && doc.status !== "rejected"),
   );
@@ -307,4 +323,16 @@ export function normaliseReminderPrefs(value: unknown): ReminderPrefs {
     insurance_expiring: raw["insurance_expiring"] !== false,
     insurance_expired: raw["insurance_expired"] !== false,
   };
+}
+
+/**
+ * History entries that are for staff only and must never be shown on the
+ * applicant's status page: the assistant's reviews and notes about emails that
+ * could not be sent. Anything named "assistant_..." or "internal_..." is
+ * treated the same way, so a new staff-only entry is private by default.
+ */
+export function isStaffOnlyHistoryAction(action: string): boolean {
+  return (
+    action === "email_not_sent" || action.startsWith("assistant_") || action.startsWith("internal_")
+  );
 }
