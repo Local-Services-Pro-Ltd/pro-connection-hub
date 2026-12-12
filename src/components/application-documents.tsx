@@ -10,6 +10,7 @@ import {
   DOCUMENT_KIND_LABEL,
   DOCUMENT_STATUS_LABEL,
   documentProgress,
+  isDocumentRequired,
   formatBytes,
   validateDocumentFile,
   type ApplicationDocument,
@@ -33,16 +34,19 @@ export function DocumentTracker({
   documents,
   onChange,
   requestedKinds = [],
+  businessType = null,
 }: {
   token: string;
   documents: ApplicationDocument[];
   onChange: () => void;
   requestedKinds?: string[];
+  /** Decides whether company registration is required (limited companies only). */
+  businessType?: string | null;
 }) {
   const upload = useServerFn(uploadApplicationDocument);
   const [kind, setKind] = useState<DocumentKind>("insurance");
   const inputRef = useRef<HTMLInputElement>(null);
-  const progress = documentProgress(documents);
+  const progress = documentProgress(documents, businessType);
 
   const mutation = useMutation({
     mutationFn: async (file: File) => {
@@ -120,7 +124,7 @@ export function DocumentTracker({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-display text-sm font-semibold">
                   {defn.label}
-                  {defn.required && (
+                  {isDocumentRequired(defn.key, businessType) && (
                     <span className="ml-2 text-xs font-normal text-muted-foreground">required</span>
                   )}
                   {requested && (

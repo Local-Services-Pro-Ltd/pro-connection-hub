@@ -235,6 +235,7 @@ function ApplicationStatusPage() {
                 <DocumentTracker
                   token={token}
                   documents={data.documents ?? []}
+                  businessType={data.business_type ?? null}
                   requestedKinds={(data.requested_fields ?? [])
                     .filter((f) => f.startsWith("document_"))
                     .map((f) => f.replace("document_", ""))}
@@ -545,6 +546,15 @@ function describeEvent(event: TimelineEvent): { title: string; body: string } {
       };
     case "note_updated":
       return { title: "Reviewer note updated", body: note };
+    case "emailed": {
+      const parts = /^Subject: (.*)\n\n([\s\S]*)$/.exec(note);
+      return {
+        title: "We emailed you",
+        body: parts ? `${parts[1]}\n\n${parts[2]}` : note,
+      };
+    }
+    case "reply_received":
+      return { title: "We received your reply by email", body: "" };
     default:
       return {
         title: `Moved to ${STATUS_LABEL[event.to_status] ?? event.to_status}`,

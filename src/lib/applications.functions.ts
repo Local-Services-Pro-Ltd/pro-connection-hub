@@ -77,7 +77,20 @@ export type ApplicationStatus = {
   documents: ApplicationDocument[];
   reminder_prefs?: Record<string, boolean>;
   timeline: ApplicationStatusEvent[];
+  /** Added by the server after the lookup; decides which documents are required. */
+  business_type?: string | null;
 };
+
+/**
+ * Reply address for an email about one application, so the firm's reply comes
+ * back to the application. Empty until receiving replies is set up.
+ */
+async function applicationReplyTo(
+  reference: string | null | undefined,
+): Promise<{ replyTo?: string }> {
+  const { inboundEnabled, replyAddressFor } = await import("@/lib/application-inbound");
+  return inboundEnabled() && reference ? { replyTo: replyAddressFor(reference) } : {};
+}
 
 function clean(value: string | undefined, max: number) {
   const trimmed = (value ?? "").trim();
@@ -226,6 +239,7 @@ export const submitProApplication = createServerFn({ method: "POST" })
     try {
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       await sendTemplateEmail("pro-application-status", data.email, {
+        ...(await applicationReplyTo(reference)),
         templateData: {
           company: data.company,
           contactName: data.contactName,
@@ -283,7 +297,22 @@ export const getApplicationStatus = createServerFn({ method: "POST" })
       throw new Error("Something went wrong. Please try again.");
     }
     if (!status) throw new Error("We couldn't find an application for that link.");
-    return status as ApplicationStatus;
+    const result = status as ApplicationStatus;
+
+    // Staff-only history entries (the assistant's reviews, notes about emails
+    // that could not be sent) are removed before anything reaches the firm.
+    const { isStaffOnlyHistoryAction } = await import("@/lib/application-verification");
+    result.timeline = (result.timeline ?? []).filter(
+      (event) => !isStaffOnlyHistoryAction(String(event.action ?? "")),
+    );
+
+    const { data: extra } = await supabaseAdmin
+      .from("pro_applications")
+      .select("business_type")
+      .eq("tracking_token", data.token)
+      .maybeSingle();
+    result.business_type = (extra?.business_type as string | null) ?? null;
+    return result;
   });
 
 export type ProApplication = {
@@ -398,6 +427,7 @@ export const reviewProApplication = createServerFn({ method: "POST" })
           row.kind === "claim" ? "pro-claim-status" : "pro-application-status",
           row.email as string,
           {
+            ...(await applicationReplyTo(row.reference as string | null)),
             templateData: {
               company: row.company,
               contactName: row.contact_name,
@@ -750,6 +780,7 @@ export const requestApplicationChanges = createServerFn({ method: "POST" })
         const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
         const asked = data.fields.map((f) => REQUESTABLE_FIELD_LABEL[f]).join(", ");
         const result = await sendTemplateEmail("pro-application-status", row.email as string, {
+          ...(await applicationReplyTo(row.reference as string | null)),
           templateData: {
             company: row.company,
             contactName: row.contact_name,

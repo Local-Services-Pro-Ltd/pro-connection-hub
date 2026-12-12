@@ -10,6 +10,7 @@ import {
   isValidCompanyNumberFormat,
   normaliseCompanyNumber,
   overallOutcome,
+  requiredDocumentKinds,
   type VerificationCheck,
   type VerificationResult,
 } from "@/lib/application-verification";
@@ -19,7 +20,18 @@ type Client = SupabaseClient<Database>;
 export async function companiesHouseCheck(
   company: string,
   chNumber: string,
+  businessType?: string | null,
 ): Promise<VerificationCheck> {
+  // Sole traders and partnerships are not on the Companies House register, so
+  // a missing number is only a failure for a limited company.
+  if (!chNumber && businessType && businessType !== "limited_company") {
+    return {
+      key: "companies_house",
+      label: "Companies House",
+      outcome: "pass",
+      detail: `Not needed for a ${businessType === "partnership" ? "partnership" : "sole trader"}.`,
+    };
+  }
   if (!chNumber) {
     return {
       key: "companies_house",
@@ -165,7 +177,7 @@ async function runChecks(
 ): Promise<VerificationResult> {
   const { data: row, error } = await client
     .from("pro_applications")
-    .select("id, company, companies_house, insurance_provider, insurance_expiry")
+    .select("id, company, companies_house, business_type, insurance_provider, insurance_expiry")
     .eq("id", applicationId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -173,7 +185,11 @@ async function runChecks(
 
   const checks: VerificationCheck[] = [];
   checks.push(
-    await companiesHouseCheck(String(row.company), (row.companies_house as string | null) ?? ""),
+    await companiesHouseCheck(
+      String(row.company),
+      (row.companies_house as string | null) ?? "",
+      (row.business_type as string | null) ?? null,
+    ),
   );
   checks.push(
     checkInsurance(
@@ -182,17 +198,24 @@ async function runChecks(
     ),
   );
 
-  const { count: docCount } = await client
+  // Paperwork passes when every required document is on file.
+  const { data: docRows } = await client
     .from("pro_application_documents")
-    .select("id", { count: "exact", head: true })
+    .select("kind")
     .eq("application_id", applicationId)
     .neq("status", "rejected");
-  const docs = docCount ?? 0;
+  const onFile = new Set((docRows ?? []).map((d) => String(d.kind)));
+  const required = requiredDocumentKinds((row.business_type as string | null) ?? null);
+  const missing = required.filter((d) => !onFile.has(d.key));
+  const docs = (docRows ?? []).length;
   checks.push({
     key: "documents",
     label: "Paperwork",
-    outcome: docs >= 2 ? "pass" : docs > 0 ? "warn" : "fail",
-    detail: `${docs} document${docs === 1 ? "" : "s"} on file.`,
+    outcome: missing.length === 0 ? "pass" : docs > 0 ? "warn" : "fail",
+    detail:
+      missing.length === 0
+        ? `${docs} document${docs === 1 ? "" : "s"} on file, including everything required.`
+        : `Still needed: ${missing.map((d) => d.label).join(", ")}.`,
   });
 
   const result: VerificationResult = {

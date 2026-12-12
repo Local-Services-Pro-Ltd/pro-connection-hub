@@ -4,7 +4,7 @@ import { timingSafeEqual } from "crypto";
 import type { Database } from "@/integrations/supabase/types";
 import { guardPublicRequest } from "@/lib/api-guard.server";
 import {
-  DOCUMENT_KINDS,
+  requiredDocumentKinds,
   DOCUMENT_KIND_LABEL,
   daysUntil,
   normaliseReminderPrefs,
@@ -106,7 +106,12 @@ async function deliverReminder(
 
   try {
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { inboundEnabled, replyAddressFor } = await import("@/lib/application-inbound");
     await sendTemplateEmail("application-reminder", email, {
+      // Replies to a reminder come back to the application, once receiving is set up.
+      ...(inboundEnabled() && app["reference"]
+        ? { replyTo: replyAddressFor(String(app["reference"])) }
+        : {}),
       templateData: {
         company: app["company"],
         contactName: app["contact_name"],
@@ -244,7 +249,7 @@ async function run(request: Request): Promise<Response> {
     const { data: rows, error } = await supabaseAdmin
       .from("pro_applications")
       .select(
-        "id, company, contact_name, email, reference, status, tracking_token, insurance_expiry, created_at, reminder_prefs",
+        "id, company, contact_name, email, reference, status, tracking_token, insurance_expiry, created_at, reminder_prefs, business_type",
       )
       .in("status", OPEN)
       .order("updated_at", { ascending: true })
@@ -271,7 +276,7 @@ async function run(request: Request): Promise<Response> {
         .select("id, kind, status, file_name")
         .eq("application_id", row.id as string);
 
-      const missing = DOCUMENT_KINDS.filter((d) => d.required).filter(
+      const missing = requiredDocumentKinds((row.business_type as string | null) ?? null).filter(
         (d) => !(docs ?? []).some((doc) => doc.kind === d.key && doc.status !== "rejected"),
       );
       const ageDays = (Date.now() - new Date(row.created_at as string).getTime()) / 86_400_000;
