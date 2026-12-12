@@ -47,9 +47,18 @@ export const DOCUMENT_KINDS: Array<{
   },
 ];
 
-export const DOCUMENT_KIND_LABEL: Record<string, string> = Object.fromEntries(
-  DOCUMENT_KINDS.map((d) => [d.key, d.label]),
-);
+/**
+ * A file that arrived as an email attachment. Nobody has said what it is yet,
+ * so staff sort it into a real document type. Until then it does not count
+ * towards the required paperwork and is never given to the assistant, because
+ * it could be a photo ID.
+ */
+export const EMAILED_DOCUMENT_KIND = "emailed";
+
+export const DOCUMENT_KIND_LABEL: Record<string, string> = {
+  ...Object.fromEntries(DOCUMENT_KINDS.map((d) => [d.key, d.label])),
+  [EMAILED_DOCUMENT_KIND]: "Sent by email, to be sorted",
+};
 
 export const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 
@@ -162,6 +171,49 @@ export const CHECK_OUTCOME_LABEL: Record<CheckOutcome, string> = {
   fail: "Failed",
   unchecked: "Not checked",
 };
+
+/**
+ * True when a check has not passed only because the firm has not sent the
+ * thing yet, as opposed to something being checked and found wrong.
+ */
+export function isWaitingOnApplicant(check: { outcome: string; detail: string }): boolean {
+  if (check.outcome !== "fail" && check.outcome !== "warn") return false;
+  return /^No .* supplied\.$|^Still needed: |^\d+ documents? on file\.$/.test(check.detail.trim());
+}
+
+/** How a check reads to the firm on its own status page. */
+export function applicantCheckStatus(check: { outcome: CheckOutcome; detail: string }): {
+  label: string;
+  tone: "good" | "waiting" | "attention" | "bad";
+} {
+  if (isWaitingOnApplicant(check)) return { label: "Waiting for you", tone: "waiting" };
+  if (check.outcome === "pass") return { label: "Passed", tone: "good" };
+  if (check.outcome === "fail") return { label: "Failed", tone: "bad" };
+  if (check.outcome === "warn") return { label: "Being checked", tone: "attention" };
+  return { label: "Not checked yet", tone: "waiting" };
+}
+
+/**
+ * One resubmission is recorded twice at the same instant (once with the
+ * firm's message, once without). Show it once, keeping the entry with the
+ * message.
+ */
+export function collapseRepeatedEvents<
+  T extends { action: string; created_at: string; reviewer_note?: string | null },
+>(events: T[]): T[] {
+  const kept: T[] = [];
+  for (const event of events) {
+    const twin = kept.findIndex(
+      (k) => k.action === event.action && k.created_at === event.created_at,
+    );
+    if (event.action !== "resubmitted" || twin === -1) {
+      kept.push(event);
+      continue;
+    }
+    if (!kept[twin]?.reviewer_note && event.reviewer_note) kept[twin] = event;
+  }
+  return kept;
+}
 
 /** Companies House numbers are 8 characters: 8 digits, or 2 letters + 6 digits. */
 export function normaliseCompanyNumber(value: string) {

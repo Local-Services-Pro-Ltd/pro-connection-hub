@@ -134,3 +134,83 @@ export function replyBody(text: string): string {
     .trim();
   return (kept || whole).slice(0, 20_000);
 }
+
+/* ------------------------------------------------------------------ */
+/* Attachments                                                         */
+/* ------------------------------------------------------------------ */
+
+export type InboundAttachment = {
+  id?: string;
+  filename?: string;
+  size?: number;
+  content_type?: string;
+  content_disposition?: string | null;
+  content_id?: string | null;
+  download_url?: string;
+};
+
+const TYPE_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+};
+
+/** At most this many files are kept from one email. */
+export const MAX_SAVED_ATTACHMENTS = 6;
+
+/**
+ * Which of an email's attachments are kept as documents, and why the others
+ * are not. Only PDFs and photos within the upload size limit are kept. Small
+ * pictures placed inside the message itself (logos, signature images) are
+ * left out.
+ */
+export function sortAttachments(
+  list: InboundAttachment[],
+  limits: { maxBytes: number; allowedTypes: Record<string, string> },
+): {
+  keep: Array<{ id: string; fileName: string; mimeType: string; url: string; size: number }>;
+  skipped: Array<{ fileName: string; reason: string }>;
+} {
+  const keep: Array<{ id: string; fileName: string; mimeType: string; url: string; size: number }> =
+    [];
+  const skipped: Array<{ fileName: string; reason: string }> = [];
+  for (const item of list) {
+    const fileName =
+      String(item.filename ?? "")
+        .replace(/[\\/]+|\p{Cc}+/gu, " ")
+        .trim()
+        .slice(0, 160) || "file";
+    const extension = /\.([a-z0-9]{2,5})$/i.exec(fileName)?.[1]?.toLowerCase() ?? "";
+    const declared = String(item.content_type ?? "")
+      .split(";")[0]!
+      .trim()
+      .toLowerCase();
+    const mimeType = limits.allowedTypes[declared]
+      ? declared
+      : (TYPE_BY_EXTENSION[extension] ?? declared);
+    const size = Number(item.size ?? 0);
+    const inline =
+      Boolean(item.content_id) ||
+      String(item.content_disposition ?? "")
+        .toLowerCase()
+        .startsWith("inline");
+
+    if (!limits.allowedTypes[mimeType]) {
+      skipped.push({ fileName, reason: "not a PDF or photo" });
+    } else if (size > limits.maxBytes) {
+      skipped.push({ fileName, reason: "too large" });
+    } else if (mimeType.startsWith("image/") && inline && size < 30_000) {
+      skipped.push({ fileName, reason: "a small picture inside the message" });
+    } else if (!item.id || !item.download_url) {
+      skipped.push({ fileName, reason: "could not be fetched" });
+    } else if (keep.length >= MAX_SAVED_ATTACHMENTS) {
+      skipped.push({ fileName, reason: "more files than can be kept from one email" });
+    } else {
+      keep.push({ id: item.id, fileName, mimeType, url: item.download_url, size });
+    }
+  }
+  return { keep, skipped };
+}

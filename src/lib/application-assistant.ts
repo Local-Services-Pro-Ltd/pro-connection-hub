@@ -265,10 +265,25 @@ export function normaliseAssistantOutput(
     closer.push("An automatic check failed. See Checks & documents.");
   }
 
+  // Files the firm emailed have not been sorted, so nobody yet knows what is
+  // missing. Staff sort them first: no chasing email until then.
+  const unsortedEmail = facts.kindsOnFile.includes("emailed");
+  if (unsortedEmail) {
+    // What is missing is not known until the files are sorted, so the "No ...
+    // is on file" notes are held back rather than risk being wrong.
+    const known = blockers.filter((note) => !/^No /.test(note));
+    blockers.length = 0;
+    blockers.push(
+      "The firm sent files by email that have not been sorted yet. Open Checks & documents, choose what each one is, then re-check.",
+      ...known,
+    );
+  }
+
   if (recommendation === "ready_to_approve") {
     if (closer.length > 0) recommendation = "needs_closer_look";
     else if (blockers.length > 0) recommendation = "ask_for_more";
   }
+  if (unsortedEmail) recommendation = "needs_closer_look";
   // The code's own findings come first. Where the code has already said that
   // paperwork is missing, the AI's rewordings of the same point are dropped so
   // the list says each thing once.

@@ -39,9 +39,18 @@ export type UnmatchedReply = {
   attachments: string[];
 };
 
+/** File names, each marked with whether it was kept on the application. */
 const attachmentNames = (value: unknown): string[] =>
   Array.isArray(value)
-    ? value.map((a) => String((a as { filename?: string }).filename ?? "file")).slice(0, 20)
+    ? value
+        .map((a) => {
+          const item = a as { filename?: string; saved?: boolean; reason?: string };
+          const name = String(item.filename ?? "file");
+          if (item.saved === true) return `${name} (saved)`;
+          if (item.saved === false) return `${name} (not saved: ${item.reason ?? "unknown"})`;
+          return `${name} (not saved)`;
+        })
+        .slice(0, 20)
     : [];
 
 /** Emails sent and replies received for one application, oldest first. */

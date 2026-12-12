@@ -13,10 +13,11 @@ import {
 import { DocumentTracker } from "@/components/application-documents";
 import {
   APPLICATION_STATUS_LABEL,
-  CHECK_OUTCOME_LABEL,
   REMINDER_KINDS,
   REQUESTABLE_FIELDS,
   REQUESTABLE_FIELD_LABEL,
+  applicantCheckStatus,
+  collapseRepeatedEvents,
   normaliseReminderPrefs,
   type ReminderPrefs,
 } from "@/lib/application-verification";
@@ -32,7 +33,7 @@ const STAGES = [
   {
     key: "in_review",
     title: "Checks under way",
-    body: "We're verifying your insurance, registration and accreditations with the bodies that issued them.",
+    body: "We're checking the documents you sent. A member of staff reviews every application.",
   },
   {
     key: "approved",
@@ -42,6 +43,13 @@ const STAGES = [
 ];
 
 const STATUS_LABEL: Record<string, string> = APPLICATION_STATUS_LABEL;
+
+const CHECK_TONE_CLASS: Record<string, string> = {
+  good: "text-success",
+  waiting: "text-muted-foreground",
+  attention: "text-primary",
+  bad: "text-destructive",
+};
 
 export const Route = createFileRoute("/application-status")({
   validateSearch: (search: Record<string, unknown>): { token?: string } =>
@@ -212,16 +220,8 @@ function ApplicationStatusPage() {
                         <span className="font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                           {c.label}
                         </span>
-                        <span
-                          className={
-                            c.outcome === "fail"
-                              ? "text-destructive"
-                              : c.outcome === "warn"
-                                ? "text-primary"
-                                : "text-success"
-                          }
-                        >
-                          {CHECK_OUTCOME_LABEL[c.outcome]}
+                        <span className={CHECK_TONE_CLASS[applicantCheckStatus(c).tone]}>
+                          {applicantCheckStatus(c).label}
                         </span>
                         <span className="text-muted-foreground">{c.detail}</span>
                       </li>
@@ -282,7 +282,7 @@ function ApplicationStatusPage() {
                   Every step recorded on your application, newest first.
                 </p>
                 <ol className="mt-5 grid gap-4">
-                  {[...data.timeline]
+                  {collapseRepeatedEvents(data.timeline)
                     .sort(
                       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
                     )
@@ -305,8 +305,11 @@ function ApplicationStatusPage() {
                               {new Date(event.created_at).toLocaleString("en-GB")}
                             </span>
                           </div>
+                          {label.heading && (
+                            <p className="mt-1 text-sm font-medium">{label.heading}</p>
+                          )}
                           {label.body && (
-                            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                               {label.body}
                             </p>
                           )}
@@ -507,7 +510,7 @@ type TimelineEvent = {
 };
 
 /** Plain-English label for one audit-log entry on the firm-facing feed. */
-function describeEvent(event: TimelineEvent): { title: string; body: string } {
+function describeEvent(event: TimelineEvent): { title: string; body: string; heading?: string } {
   const note = event.reviewer_note ?? "";
   switch (event.action) {
     case "submitted":
@@ -516,10 +519,9 @@ function describeEvent(event: TimelineEvent): { title: string; body: string } {
         body: "We've got your paperwork and put you in the review queue.",
       };
     case "document_uploaded":
-      return {
-        title: "Document uploaded",
-        body: note || "You sent us a supporting document.",
-      };
+      return note.startsWith("Sent by email: ")
+        ? { title: "Document received by email", body: note.slice("Sent by email: ".length) }
+        : { title: "Document uploaded", body: note || "You sent us a supporting document." };
     case "resubmitted":
       return {
         title: "You resubmitted your details",
@@ -548,10 +550,9 @@ function describeEvent(event: TimelineEvent): { title: string; body: string } {
       return { title: "Reviewer note updated", body: note };
     case "emailed": {
       const parts = /^Subject: (.*)\n\n([\s\S]*)$/.exec(note);
-      return {
-        title: "We emailed you",
-        body: parts ? `${parts[1]}\n\n${parts[2]}` : note,
-      };
+      return parts
+        ? { title: "We emailed you", heading: parts[1] ?? "", body: parts[2] ?? "" }
+        : { title: "We emailed you", body: note };
     }
     case "reply_received":
       return { title: "We received your reply by email", body: "" };

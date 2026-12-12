@@ -9,7 +9,7 @@ import {
   type AssistantFacts,
   type AssistantRun,
 } from "@/lib/application-assistant";
-import { DOCUMENT_KIND_LABEL } from "@/lib/application-verification";
+import { DOCUMENT_KIND_LABEL, EMAILED_DOCUMENT_KIND } from "@/lib/application-verification";
 
 /**
  * Applications assistant (stage 1), server side: gather what is on file for
@@ -27,7 +27,9 @@ import { DOCUMENT_KIND_LABEL } from "@/lib/application-verification";
 type Client = SupabaseClient<Database>;
 
 const DOCS_BUCKET = "application-docs";
-const NEVER_SENT_KINDS = new Set(["identity"]);
+// Photo ID is never given to the assistant. A file that arrived by email has
+// not been sorted yet and could be a photo ID, so it is held back as well.
+const NEVER_SENT_KINDS = new Set(["identity", EMAILED_DOCUMENT_KIND]);
 const READABLE_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
 const MAX_DOCUMENTS = 6;
 const MAX_TOTAL_BYTES = 12 * 1024 * 1024;
@@ -117,7 +119,9 @@ function applicationBrief(
             const given = sentIds.has(d.id)
               ? "attached below"
               : NEVER_SENT_KINDS.has(d.kind)
-                ? "uploaded, not given to you (staff check photo ID)"
+                ? d.kind === EMAILED_DOCUMENT_KIND
+                  ? "sent by email, not given to you (staff have not sorted it yet, so do not ask for a document this might be without saying so)"
+                  : "uploaded, not given to you (staff check photo ID)"
                 : "uploaded, not attached";
             return `- id ${d.id}: ${label}, file "${d.file_name}", staff status ${d.status}, ${given}`;
           })
@@ -172,7 +176,11 @@ async function loadThread(client: Client, applicationId: string): Promise<Thread
     .order("received_at", { ascending: true })
     .limit(40);
   for (const reply of replies ?? []) {
-    const files = Array.isArray(reply.attachments) ? reply.attachments.length : 0;
+    const attached = Array.isArray(reply.attachments)
+      ? (reply.attachments as Array<{ saved?: boolean }>)
+      : [];
+    const files = attached.length;
+    const kept = attached.filter((a) => a.saved === true).length;
     entries.push({
       at: String(reply.received_at),
       what: [
@@ -180,7 +188,9 @@ async function loadThread(client: Client, applicationId: string): Promise<Thread
         `Subject: ${reply.subject ?? ""}`,
         String(reply.body_text ?? "").slice(0, 3000),
         files > 0
-          ? `They attached ${files} file${files === 1 ? "" : "s"} to the email. Email attachments are not on file and you cannot see them.`
+          ? kept > 0
+            ? `They attached ${files} file${files === 1 ? "" : "s"} to the email. ${kept} ${kept === 1 ? "is" : "are"} on file as "sent by email" for staff to sort. You cannot see them, so do not say what they are or ask again for something they may be.`
+            : `They attached ${files} file${files === 1 ? "" : "s"} to the email. None could be kept on file and you cannot see them.`
           : "",
       ]
         .filter(Boolean)
@@ -498,7 +508,9 @@ export async function runAssistantForApplication(
       file_name: doc.file_name,
       read: false,
       not_read_reason: NEVER_SENT_KINDS.has(doc.kind)
-        ? "Photo ID is not given to the assistant. Check it yourself."
+        ? doc.kind === EMAILED_DOCUMENT_KIND
+          ? "Sent by email and not sorted yet, so not given to the assistant. Open it and choose what it is."
+          : "Photo ID is not given to the assistant. Check it yourself."
         : (notRead.get(doc.id) ?? "Not read."),
       what_it_is: null,
       name_on_document: null,
