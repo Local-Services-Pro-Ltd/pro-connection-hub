@@ -47,6 +47,9 @@ export function DocumentTracker({
   const upload = useServerFn(uploadApplicationDocument);
   const [kind, setKind] = useState<DocumentKind>("insurance");
   const inputRef = useRef<HTMLInputElement>(null);
+  // The file picker empties itself after an upload, so say plainly, next to
+  // it, that the file arrived. Otherwise it looks as if nothing happened.
+  const [lastUploaded, setLastUploaded] = useState<{ name: string; kind: string } | null>(null);
   const progress = documentProgress(documents, businessType);
   const emailed = documents.filter((d) => d.kind === EMAILED_DOCUMENT_KIND);
 
@@ -63,8 +66,9 @@ export function DocumentTracker({
         },
       });
     },
-    onSuccess: () => {
+    onSuccess: (_row, file) => {
       toast.success("Document uploaded — we'll check it.");
+      setLastUploaded({ name: file.name, kind });
       if (inputRef.current) inputRef.current.value = "";
       onChange();
     },
@@ -73,6 +77,7 @@ export function DocumentTracker({
 
   const pick = (file: File | undefined) => {
     if (!file) return;
+    setLastUploaded(null);
     const problem = validateDocumentFile({
       name: file.name,
       size: file.size,
@@ -224,6 +229,19 @@ export function DocumentTracker({
           )}
         </p>
       </div>
+      {lastUploaded && !mutation.isPending && (
+        <p
+          role="status"
+          className="mt-4 flex items-start gap-2 rounded-sm border border-success p-3 text-sm"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          <span>
+            We have received <strong>{lastUploaded.name}</strong> as{" "}
+            {DOCUMENT_KIND_LABEL[lastUploaded.kind] ?? "a document"}. It is listed above. You do not
+            need to send it again. To send another document, choose its type and pick a file.
+          </span>
+        </p>
+      )}
     </div>
   );
 }
