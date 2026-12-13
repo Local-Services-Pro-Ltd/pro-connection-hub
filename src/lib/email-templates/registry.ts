@@ -15,6 +15,7 @@ import { template as jobInterest } from "./job-interest";
 import { template as portfolioStatus } from "./portfolio-status";
 import { template as adminAlert } from "./admin-alert";
 import { template as firmMessage } from "./firm-message";
+import { template as listingUpdated } from "./listing-updated";
 import { template as firmInvite } from "./firm-invite";
 import { template as jobPosted } from "./job-posted";
 import { template as quoteInvited } from "./quote-invited";
@@ -60,6 +61,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   "portfolio-status": portfolioStatus,
   "admin-alert": adminAlert,
   "firm-message": firmMessage,
+  "listing-updated": listingUpdated,
   "firm-invite": firmInvite,
   "job-posted": jobPosted,
   "quote-invited": quoteInvited,

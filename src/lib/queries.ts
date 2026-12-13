@@ -14,7 +14,7 @@ import {
 
 /** Columns anyone may read. Contact, billing and account links stay server-side. */
 export const PUBLIC_PRO_COLUMNS =
-  "id, name, company, trade_slug, area, area_slug, postcode, bio, years, response_mins, day_rate, min_job_budget, availability, services, photo, published, rating, review_count, created_at, updated_at, featured, is_demo, plan_slug";
+  "id, name, company, trade_slug, area, area_slug, postcode, bio, years, response_mins, day_rate, min_job_budget, availability, services, travel_miles, photo, published, rating, review_count, created_at, updated_at, featured, is_demo, plan_slug";
 export const PUBLIC_PROJECT_COLUMNS =
   "id, title, description, trade_slug, postcode, area, budget_min, budget_max, start_date, end_date, photos, status, reference, created_at, updated_at";
 

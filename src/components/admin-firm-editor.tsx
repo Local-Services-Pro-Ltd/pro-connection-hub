@@ -28,7 +28,9 @@ export function AdminFirmEditor({ firm, onDone }: { firm: AdminFirmRow; onDone: 
     minJobBudget: String(firm.min_job_budget),
     availability: firm.availability as Availability,
     contactEmail: firm.contact_email ?? "",
+    travelMiles: firm.travel_miles === null ? "" : String(firm.travel_miles),
   });
+  const [notifyFirm, setNotifyFirm] = useState(true);
   const set = (key: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
@@ -51,10 +53,16 @@ export function AdminFirmEditor({ firm, onDone }: { firm: AdminFirmRow; onDone: 
           minJobBudget: Number(form.minJobBudget),
           availability: form.availability,
           contactEmail: form.contactEmail,
+          travelMiles: form.travelMiles.trim() === "" ? null : Number(form.travelMiles),
+          notifyFirm,
         },
       }),
     onSuccess: async (result) => {
-      toast.success(`${result.company} updated`);
+      toast.success(
+        result.notified
+          ? `${result.company} updated. The firm has been emailed.`
+          : `${result.company} updated`,
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin"] }),
         queryClient.invalidateQueries({ queryKey: ["pro", firm.id] }),
@@ -233,6 +241,19 @@ export function AdminFirmEditor({ firm, onDone }: { firm: AdminFirmRow; onDone: 
             onChange={(e) => set("minJobBudget", e.target.value)}
           />
         </label>
+        <label htmlFor={id("travel")}>
+          <span className="eyebrow">Travels up to (miles)</span>
+          <input
+            id={id("travel")}
+            type="number"
+            min={1}
+            max={200}
+            placeholder="Leave empty if not known"
+            className={field}
+            value={form.travelMiles}
+            onChange={(e) => set("travelMiles", e.target.value)}
+          />
+        </label>
         <label htmlFor={id("availability")}>
           <span className="eyebrow">Availability</span>
           <select
@@ -269,6 +290,25 @@ export function AdminFirmEditor({ firm, onDone }: { firm: AdminFirmRow; onDone: 
           : ""}{" "}
         Rating, reviews, plan, featuring and checks are not edited here.
       </p>
+
+      {firm.has_account ? (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={notifyFirm}
+            onChange={(e) => setNotifyFirm(e.target.checked)}
+          />
+          <span>
+            Email the firm to say which details were changed. The email lists the names of the
+            changed details, not their values.
+          </span>
+        </label>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          This firm has no account yet, so nobody is emailed about changes.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <button

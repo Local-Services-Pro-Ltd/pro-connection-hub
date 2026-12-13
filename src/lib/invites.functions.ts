@@ -271,6 +271,7 @@ export type AdminFirmRow = {
   response_mins: number;
   day_rate: number | null;
   min_job_budget: number;
+  travel_miles: number | null;
   availability: string;
   rating: number;
   review_count: number;
@@ -291,7 +292,7 @@ export const adminListFirmAccounts = createServerFn({ method: "POST" })
     const { data, error } = await db
       .from("pros")
       .select(
-        "id, company, name, trade_slug, area, area_slug, postcode, bio, services, years, response_mins, day_rate, min_job_budget, availability, rating, review_count, photo, photo_path, published, is_demo, user_id, contact_email, invited_email, invited_at, invite_expires_at, invite_token_hash",
+        "id, company, name, trade_slug, area, area_slug, postcode, bio, services, years, response_mins, day_rate, min_job_budget, travel_miles, availability, rating, review_count, photo, photo_path, published, is_demo, user_id, contact_email, invited_email, invited_at, invite_expires_at, invite_token_hash",
       )
       .order("company");
     if (error) throw new Error("Could not load firms.");
@@ -322,6 +323,10 @@ export const adminListFirmAccounts = createServerFn({ method: "POST" })
       response_mins: Number(row.response_mins ?? 60),
       day_rate: row.day_rate === null || row.day_rate === undefined ? null : Number(row.day_rate),
       min_job_budget: Number(row.min_job_budget ?? 0),
+      travel_miles:
+        row.travel_miles === null || row.travel_miles === undefined
+          ? null
+          : Number(row.travel_miles),
       availability: row.availability ?? "within_week",
       rating: Number(row.rating ?? 0),
       review_count: Number(row.review_count ?? 0),
