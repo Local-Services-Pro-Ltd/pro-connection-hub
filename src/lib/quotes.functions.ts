@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { createHash } from "crypto";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { quoteBlockers } from "@/lib/registers";
 import {
   MAX_INVITES,
   quoteTotals,
@@ -163,28 +164,29 @@ async function itemsFor(quoteIds: string[]): Promise<Map<string, QuoteItem[]>> {
 }
 
 /**
- * The site promises a firm cannot quote until its checks are done. In practice
- * that means an admin has recorded and verified its public liability insurance
- * and the policy has not expired.
+ * The site promises a firm cannot quote until its ID and insurance checks are
+ * done. That means an admin has recorded and verified both its photo ID and
+ * its public liability insurance, and the policy has not expired.
  */
 async function quoteReadyFirms(proIds: string[]): Promise<Set<string>> {
   if (!proIds.length) return new Set();
   const db = await adminDb();
-  const today = new Date().toISOString().slice(0, 10);
   const { data } = await db
     .from("pro_credentials")
-    .select("pro_id, expires_on")
-    .eq("kind", "insurance")
-    .eq("verified", true)
+    .select("pro_id, kind, verified, expires_on")
+    .in("kind", ["insurance", "identity"])
     .in("pro_id", proIds);
+  type Row = { pro_id: string; kind: string; verified: boolean; expires_on: string | null };
+  const rows = (data ?? []) as Row[];
   return new Set(
-    ((data ?? []) as { pro_id: string; expires_on: string | null }[])
-      .filter((row) => !row.expires_on || row.expires_on.slice(0, 10) >= today)
-      .map((row) => row.pro_id),
+    proIds.filter(
+      (proId) => quoteBlockers(rows.filter((row) => row.pro_id === proId)).length === 0,
+    ),
   );
 }
 
-const NOT_READY = "This firm can't quote yet because we haven't finished checking its insurance.";
+const NOT_READY =
+  "This firm can't quote yet because we haven't finished checking its ID and insurance.";
 
 /* ------------------------------------------------------------- homeowner */
 
@@ -194,7 +196,7 @@ export type JobQuotes = {
   /** Quotes the homeowner can read: sent, accepted or not chosen. */
   quotes: QuoteView[];
   invitesLeft: number;
-  /** Interested firms whose insurance check is complete, so they can be invited. */
+  /** Interested firms whose ID and insurance checks are complete, so they can be invited. */
   quoteReady: string[];
   chosen: { pro_id: string; company: string; outcome: string } | null;
 };
@@ -580,7 +582,7 @@ export const saveMyQuote = createServerFn({ method: "POST" })
     if (data.send) {
       if (!(await quoteReadyFirms([firm.id])).has(firm.id))
         throw new Error(
-          "You can send quotes once we have checked your public liability insurance. Email your certificate to hello@tradesmanfinder.org.",
+          "You can send quotes once we have checked your photo ID and your public liability insurance. Email hello@tradesmanfinder.org if you have already sent both.",
         );
       if (totals.net <= 0) throw new Error("Add your labour or materials price before sending.");
       if (!data.startDate) throw new Error("Add an estimated start date.");

@@ -277,6 +277,8 @@ export type AdminFirmRow = {
   review_count: number;
   photo: number;
   photo_path: string | null;
+  /** A photo the firm sent that is waiting for an admin to approve. */
+  photo_pending_path: string | null;
 };
 
 /** Admin: every listing, its profile, and whether it has an account or an open invitation. */
@@ -292,7 +294,7 @@ export const adminListFirmAccounts = createServerFn({ method: "POST" })
     const { data, error } = await db
       .from("pros")
       .select(
-        "id, company, name, trade_slug, area, area_slug, postcode, bio, services, years, response_mins, day_rate, min_job_budget, travel_miles, availability, rating, review_count, photo, photo_path, published, is_demo, user_id, contact_email, invited_email, invited_at, invite_expires_at, invite_token_hash",
+        "id, company, name, trade_slug, area, area_slug, postcode, bio, services, years, response_mins, day_rate, min_job_budget, travel_miles, availability, rating, review_count, photo, photo_path, photo_pending_path, published, is_demo, user_id, contact_email, invited_email, invited_at, invite_expires_at, invite_token_hash",
       )
       .order("company");
     if (error) throw new Error("Could not load firms.");
@@ -332,5 +334,6 @@ export const adminListFirmAccounts = createServerFn({ method: "POST" })
       review_count: Number(row.review_count ?? 0),
       photo: Number(row.photo ?? 1),
       photo_path: row.photo_path ?? null,
+      photo_pending_path: row.photo_pending_path ?? null,
     }));
   });

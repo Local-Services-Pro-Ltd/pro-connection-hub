@@ -38,6 +38,7 @@ import {
 } from "@/lib/queries";
 import { listJobsForMyFirm, registerJobInterest } from "@/lib/job-interest.functions";
 import type { FirmJob } from "@/lib/job-interest.shared";
+import { FirmPhotoUpload } from "@/components/firm-photo-upload";
 import { WorkGalleryManager } from "@/components/work-gallery-manager";
 
 export const Route = createFileRoute("/dashboard")({
@@ -217,7 +218,12 @@ function Dashboard() {
             ) : (
               <MembershipLocked what="booked visits" onOpen={() => setTab("plan")} />
             ))}
-          {tab === "profile" && <ProfileTab pro={pro} />}
+          {tab === "profile" && (
+            <div className="space-y-8">
+              <FirmPhotoUpload />
+              <ProfileTab pro={pro} />
+            </div>
+          )}
           {tab === "photos" && <WorkGalleryManager pro={pro} />}
           {tab === "plan" && <PlanTab pro={pro} />}
         </div>
