@@ -80,7 +80,7 @@ const perks = [
 const journey = [
   {
     title: "Apply or claim",
-    body: "Apply online, or claim your listing if your firm is already shown. We reply within 2 working days.",
+    body: "Apply online, or claim your listing if your firm is already shown. We aim to reply within 2 working days.",
   },
   {
     title: "Complete your checks",
@@ -150,8 +150,8 @@ function ForTradesmen() {
         }
         sub={
           ONBOARDING_FREE
-            ? "Approved firms get Trade-tier features free during onboarding, with a cap of three quotes per job and no per-lead charges. Our compliance and onboarding team replies to every application within 2 working days."
-            : "A flat monthly membership and a cap of three quotes per job. We're onboarding local trades now, with ID and insurance checks required before quoting. Our compliance and onboarding team replies to every application within 2 working days."
+            ? "Approved firms get Trade-tier features free during onboarding, with a cap of three quotes per job and no per-lead charges. Our compliance and onboarding team aims to reply to every application within 2 working days."
+            : "A flat monthly membership and a cap of three quotes per job. We're onboarding local trades now, with ID and insurance checks required before quoting. Our compliance and onboarding team aims to reply to every application within 2 working days."
         }
         image="/images/pages/for-tradesmen.webp"
         imageAlt="A carpenter measuring timber in a workshop"
