@@ -630,12 +630,17 @@ function ProfileTab({ pro }: { pro: Pro }) {
     response_mins: String(pro.response_mins),
     day_rate: pro.day_rate === null ? "" : String(pro.day_rate),
     min_job_budget: String(pro.min_job_budget),
+    travel_miles: pro.travel_miles === null ? "" : String(pro.travel_miles),
     availability: pro.availability as Availability,
     contact_email: pro.contact_email ?? "",
   });
 
   const save = useMutation({
     mutationFn: async () => {
+      const miles = Math.round(Number(form.travel_miles));
+      const travelMiles = form.travel_miles.trim() === "" ? null : miles;
+      if (travelMiles !== null && (!Number.isFinite(miles) || miles < 1 || miles > 200))
+        throw new Error("How far you travel must be from 1 to 200 miles, or left empty.");
       const { error } = await supabase
         .from("pros")
         .update({
@@ -650,6 +655,7 @@ function ProfileTab({ pro }: { pro: Pro }) {
           response_mins: Number(form.response_mins) || 60,
           day_rate: form.day_rate ? Number(form.day_rate) : null,
           min_job_budget: Number(form.min_job_budget) || 0,
+          travel_miles: travelMiles,
           availability: form.availability,
           contact_email: form.contact_email.trim() || null,
         })
@@ -776,6 +782,21 @@ function ProfileTab({ pro }: { pro: Pro }) {
             className={`${field} mt-2`}
             value={form.min_job_budget}
             onChange={(e) => set("min_job_budget", e.target.value)}
+          />
+        </div>
+        <div>
+          <label className={label} htmlFor="d-travel">
+            How far you travel (miles)
+          </label>
+          <input
+            id="d-travel"
+            type="number"
+            min={1}
+            max={200}
+            placeholder="Leave empty to show nothing"
+            className={`${field} mt-2`}
+            value={form.travel_miles}
+            onChange={(e) => set("travel_miles", e.target.value)}
           />
         </div>
       </div>

@@ -31,7 +31,41 @@ export type AdminFirmEdit = {
   minJobBudget: number;
   availability: AvailabilityValue;
   contactEmail: string;
+  /** Miles the firm will travel from its base, or null when not stated. */
+  travelMiles?: number | null;
+  /** Email the firm about the change. Only firms with an account are emailed. */
+  notifyFirm?: boolean;
 };
+
+/** Listing fields and the plain names a firm is told when one changes. */
+const FIELD_LABELS: Array<[column: string, label: string]> = [
+  ["company", "Business name"],
+  ["name", "Contact name"],
+  ["trade_slug", "Trade"],
+  ["area_slug", "Coverage area"],
+  ["area", "Town or district"],
+  ["postcode", "Postcode"],
+  ["bio", "Description"],
+  ["services", "Services"],
+  ["years", "Years trading"],
+  ["response_mins", "Usual reply time"],
+  ["day_rate", "Day rate"],
+  ["min_job_budget", "Smallest job taken"],
+  ["availability", "Availability"],
+  ["contact_email", "Enquiry email address"],
+  ["travel_miles", "How far you travel"],
+];
+
+/** Names of the fields whose value differs between two versions of a listing. */
+export function changedListingFields(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): string[] {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  return FIELD_LABELS.filter(([column]) => !same(before[column], after[column])).map(
+    ([, label]) => label,
+  );
+}
 
 function wholeNumber(value: unknown, label: string, min: number, max: number) {
   const n = Number(value);
@@ -110,6 +144,13 @@ function clean(input: AdminFirmEdit): AdminFirmEdit {
     minJobBudget: wholeNumber(input.minJobBudget, "The smallest job", 0, 1_000_000),
     availability: input.availability,
     contactEmail,
+    travelMiles:
+      input.travelMiles === null ||
+      input.travelMiles === undefined ||
+      (input.travelMiles as unknown) === ""
+        ? null
+        : wholeNumber(input.travelMiles, "The travel distance", 1, 200),
+    notifyFirm: input.notifyFirm !== false,
   };
 }
 
@@ -131,24 +172,34 @@ export const adminUpdateFirm = createServerFn({ method: "POST" })
     if (!trade.data) throw new Error("That trade doesn't exist.");
     if (!area.data) throw new Error("That coverage area doesn't exist.");
 
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: before } = await supabaseAdmin
+      .from("pros")
+      .select("*")
+      .eq("id", data.proId)
+      .maybeSingle();
+
+    const values = {
+      company: data.company,
+      name: data.name,
+      trade_slug: data.tradeSlug,
+      area_slug: data.areaSlug,
+      area: data.area,
+      postcode: data.postcode || null,
+      bio: data.bio,
+      services: data.services,
+      years: data.years,
+      response_mins: data.responseMins,
+      day_rate: data.dayRate,
+      min_job_budget: data.minJobBudget,
+      availability: data.availability,
+      contact_email: data.contactEmail || null,
+      travel_miles: data.travelMiles ?? null,
+    };
+
     const { data: saved, error } = await context.supabase
       .from("pros")
-      .update({
-        company: data.company,
-        name: data.name,
-        trade_slug: data.tradeSlug,
-        area_slug: data.areaSlug,
-        area: data.area,
-        postcode: data.postcode || null,
-        bio: data.bio,
-        services: data.services,
-        years: data.years,
-        response_mins: data.responseMins,
-        day_rate: data.dayRate,
-        min_job_budget: data.minJobBudget,
-        availability: data.availability,
-        contact_email: data.contactEmail || null,
-      })
+      .update(values)
       .eq("id", data.proId)
       .select("id, company");
     if (error) {
@@ -157,5 +208,35 @@ export const adminUpdateFirm = createServerFn({ method: "POST" })
     }
     const row = (saved ?? [])[0];
     if (!row) throw new Error("We couldn't find that firm.");
-    return { proId: row.id, company: row.company };
+
+    // Tell the firm what changed. Only a firm with its own account is emailed,
+    // at the address it already had before this edit: a listing nobody has
+    // claimed has no one to tell, and must not receive unexpected email.
+    let notified = false;
+    const changed = before ? changedListingFields(before, values) : [];
+    if (data.notifyFirm && before?.user_id && !before.is_demo && changed.length > 0) {
+      try {
+        let to = (before.contact_email ?? "").trim();
+        if (!to) {
+          const { data: account } = await supabaseAdmin.auth.admin.getUserById(before.user_id);
+          to = account?.user?.email ?? "";
+        }
+        if (to) {
+          const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+          await sendTemplateEmail("listing-updated", to, {
+            templateData: {
+              company: data.company,
+              changed,
+              dashboardUrl: "https://tradesmanfinder.org/dashboard",
+            },
+            replyTo: "hello@tradesmanfinder.org",
+          });
+          notified = true;
+        }
+      } catch (notifyError) {
+        // The edit is saved; a failed email must not undo it.
+        console.error("[admin-firms] change email failed", notifyError);
+      }
+    }
+    return { proId: row.id, company: row.company, notified, changed };
   });

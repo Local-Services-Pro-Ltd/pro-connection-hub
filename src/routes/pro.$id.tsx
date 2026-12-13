@@ -259,6 +259,7 @@ function ProPage() {
             <AreasServed
               town={pro.area}
               postcode={pro.postcode}
+              travelMiles={pro.travel_miles ?? null}
               tradeSlug={pro.trade_slug}
               area={areas.find((item) => item.slug === pro.area_slug)}
             />
@@ -336,17 +337,20 @@ function ProPage() {
 
 /**
  * Where the firm works. We only state what the listing records: the town it is
- * based in and the coverage area it is matched to jobs in. No radius is shown
- * because none is recorded.
+ * based in, the coverage area it is matched to jobs in and, when the firm has
+ * given one, how far it says it will travel. That distance is the firm's own
+ * statement, so it is worded as such.
  */
 function AreasServed({
   town,
   postcode,
+  travelMiles,
   tradeSlug,
   area,
 }: {
   town: string;
   postcode: string | null;
+  travelMiles: number | null;
   tradeSlug: string;
   area: { slug: string; name: string; status: string } | undefined;
 }) {
@@ -362,6 +366,9 @@ function AreasServed({
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             Based in {town}
             {outward ? ` (${outward})` : ""}.
+            {travelMiles
+              ? ` The firm says it travels up to ${travelMiles} mile${travelMiles === 1 ? "" : "s"} from ${outward || town}.`
+              : ""}
             {area && live ? ` Matched to jobs posted across ${area.name}.` : ""}
             {area && !live ? ` We are not yet matching jobs in ${area.name}.` : ""} Ask the firm
             whether it covers your street before you book.

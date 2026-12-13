@@ -73,7 +73,7 @@ const trades: Faq[] = [
   },
   {
     q: "How do I get listed?",
-    a: "Apply online. Our compliance and onboarding team replies to every application within 2 working days.",
+    a: "Apply online. Our compliance and onboarding team aims to reply to every application within 2 working days.",
     link: { to: "/join", label: "Apply to join" },
   },
 ];

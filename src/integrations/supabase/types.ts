@@ -1469,6 +1469,7 @@ export type Database = {
           subscription_ref: string | null
           subscription_status: string
           trade_slug: string
+          travel_miles: number | null
           updated_at: string
           user_id: string | null
           years: number
@@ -1500,6 +1501,7 @@ export type Database = {
           subscription_ref?: string | null
           subscription_status?: string
           trade_slug: string
+          travel_miles?: number | null
           updated_at?: string
           user_id?: string | null
           years?: number
@@ -1531,6 +1533,7 @@ export type Database = {
           subscription_ref?: string | null
           subscription_status?: string
           trade_slug?: string
+          travel_miles?: number | null
           updated_at?: string
           user_id?: string | null
           years?: number
