@@ -28,13 +28,16 @@ function systemPrompt(trades: JobHelperTrade[]) {
     "Return strict JSON with exactly these fields: trade_slug, title, description, questions_to_add, safety_note.",
     `trade_slug must be one of: ${tradeList}. Use null if none fits.`,
     "title is a concise job title of at most 80 characters.",
-    "description is 60-600 characters of plain UK English, written as the homeowner. Cover what needs doing, where in the property, how big it is, access and when, but only using facts the homeowner gave. Never invent details. Leave out anything they did not say rather than writing 'not sure' after it; the follow-up questions cover the gaps. Write in the first person, in natural sentences (e.g. 'Water drips through the kitchen ceiling when we use the upstairs shower.').",
+    "description is at most 600 characters of plain UK English, written as the homeowner, and only as long as their facts allow: a short request gets a short description. Cover what needs doing, where in the property, how big it is, access and when, but only using facts the homeowner gave. Never invent details. Leave out anything they did not say rather than writing 'not sure' after it; the follow-up questions cover the gaps. Write in the first person, in natural sentences (e.g. 'Water drips through the kitchen ceiling when we use the upstairs shower.').",
     "questions_to_add contains at most 3 short questions the homeowner could answer to help firms quote.",
     "safety_note is null except for gas, mains electrics, structural work or asbestos. For those only, briefly tell the homeowner not to attempt the work themselves.",
     "Do not ask for, estimate or mention prices.",
     "Reply with JSON only.",
   ].join("\n");
 }
+
+/** Shortest description the helper may hand back. */
+export const MIN_SUGGESTED_DESCRIPTION = 20;
 
 export function normaliseJobSuggestion(
   value: unknown,
@@ -45,7 +48,9 @@ export function normaliseJobSuggestion(
   const title = typeof parsed["title"] === "string" ? parsed["title"].trim().slice(0, 80) : "";
   const description =
     typeof parsed["description"] === "string" ? parsed["description"].trim().slice(0, 600) : "";
-  if (!title || description.length < 60) return null;
+  // The helper must not invent details, so a short honest description is
+  // normal for a short request. It only has to be long enough to be a sentence.
+  if (!title || description.length < MIN_SUGGESTED_DESCRIPTION) return null;
 
   const suppliedSlug = typeof parsed["trade_slug"] === "string" ? parsed["trade_slug"].trim() : "";
   const tradeSlug = trades.some((trade) => trade.slug === suppliedSlug) ? suppliedSlug : null;
@@ -70,12 +75,21 @@ export function normaliseJobSuggestion(
   };
 }
 
+/**
+ * `report` is told, in a few plain words, why no suggestion came back, so the
+ * cause can be recorded. "too little detail" means the AI service answered
+ * but had too little to work with; everything else is a fault on our side.
+ */
 export async function generateJobSuggestion(
   text: string,
   trades: JobHelperTrade[],
+  report: (reason: string) => void = () => {},
 ): Promise<JobSuggestion | null> {
   const apiKey = aiApiKey();
-  if (!apiKey || trades.length === 0) return null;
+  if (!apiKey || trades.length === 0) {
+    report(!apiKey ? "no AI key configured" : "no trades loaded");
+    return null;
+  }
 
   const provider = aiProvider();
   const model = provider === "gemini" ? aiModel("google/gemini-2.5-flash") : "openai/gpt-5.6-sol";
@@ -118,6 +132,7 @@ export async function generateJobSuggestion(
         status: response.status,
         body,
       });
+      report(`AI service answered ${response.status} (${model}): ${body.slice(0, 200)}`);
       return null;
     }
 
@@ -127,11 +142,17 @@ export async function generateJobSuggestion(
     const content = (json.choices?.[0]?.message?.content ?? "")
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/```\s*$/, "");
-    if (!content.trim()) return null;
+    if (!content.trim()) {
+      report(`AI service sent an empty answer (${model})`);
+      return null;
+    }
     try {
-      return normaliseJobSuggestion(JSON.parse(content) as unknown, trades);
+      const suggestion = normaliseJobSuggestion(JSON.parse(content) as unknown, trades);
+      if (!suggestion) report("too little detail");
+      return suggestion;
     } catch {
       console.error("[job-helper] JSON parse failed", { provider, model });
+      report(`AI service answer could not be read (${model})`);
       return null;
     }
   } catch (error) {
@@ -146,7 +167,14 @@ export async function generateJobSuggestion(
         model,
         ms: Date.now() - started,
       });
+      report(`AI service timed out after ${Date.now() - started}ms (${model})`);
     } else {
+      report(
+        `request failed (${model}): ${error instanceof Error ? error.message : String(error)}`.slice(
+          0,
+          300,
+        ),
+      );
       console.error("[job-helper] request failed", {
         provider,
         model,

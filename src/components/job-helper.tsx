@@ -147,7 +147,9 @@ export function JobHelper({
             ? (mutation.error as Error).message
             : errorCode === "rate_limited"
               ? "You've used the helper a few times — please try again in an hour."
-              : "The helper isn't available right now — you can fill in the form yourself."}
+              : errorCode === "needs_detail"
+                ? "Add a little more detail, such as where it is, what happens and since when, then try again. Or fill in the form yourself."
+                : "The helper isn't available right now — you can fill in the form yourself."}
         </p>
       )}
     </section>
