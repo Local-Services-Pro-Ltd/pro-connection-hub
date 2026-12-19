@@ -177,5 +177,54 @@
     "total": 24,
     "failed": 0,
     "new_findings": []
+  },
+  {
+    "file": "2026-12-13T15-55-18-071Z.json",
+    "ran_at": "2026-12-13T15:55:18.071Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-14T17-16-20-147Z.json",
+    "ran_at": "2026-12-14T17:16:20.147Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-15T21-35-04-767Z.json",
+    "ran_at": "2026-12-15T21:35:04.767Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-16T13-25-58-625Z.json",
+    "ran_at": "2026-12-16T13:25:58.626Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-17T08-21-15-389Z.json",
+    "ran_at": "2026-12-17T08:21:15.389Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-18T08-07-45-309Z.json",
+    "ran_at": "2026-12-18T08:07:45.309Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
+  },
+  {
+    "file": "2026-12-19T07-49-15-850Z.json",
+    "ran_at": "2026-12-19T07:49:15.851Z",
+    "total": 24,
+    "failed": 0,
+    "new_findings": []
   }
 ]
