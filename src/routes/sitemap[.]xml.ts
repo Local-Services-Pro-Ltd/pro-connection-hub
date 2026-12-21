@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -25,7 +26,9 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/areas", changefreq: "weekly", priority: "0.8" },
   { path: "/for-tradesmen", changefreq: "monthly", priority: "0.8" },
   { path: "/post-job", changefreq: "monthly", priority: "0.8" },
-  { path: "/projects", changefreq: "daily", priority: "0.7" },
+  ...(PROJECT_BOARD_VISIBLE
+    ? [{ path: "/projects", changefreq: "daily" as const, priority: "0.7" }]
+    : []),
   { path: "/verification", changefreq: "monthly", priority: "0.6" },
   { path: "/complaints", changefreq: "monthly", priority: "0.5" },
   { path: "/about", changefreq: "monthly", priority: "0.5" },

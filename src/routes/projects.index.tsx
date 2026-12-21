@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarDays, MapPin, Users } from "lucide-react";
 import { Section } from "@/components/layout-bits";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/projects/")({
   head: () => ({
     meta: [
       { title: "Live project board — jobs waiting for quotes | TradesmanFinder" },
+      ...(PROJECT_BOARD_VISIBLE ? [] : [{ name: "robots", content: "noindex" }]),
       {
         name: "description",
         content:

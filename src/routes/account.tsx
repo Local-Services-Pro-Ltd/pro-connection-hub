@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,6 +63,8 @@ function Account() {
   const jobs = useQuery({ ...myJobsQuery, enabled: !!user });
   const reviews = useQuery({ ...myReviewsQuery, enabled: !!user });
   const projects = useQuery({ ...myProjectsQuery, enabled: !!user });
+  // The Project board is hidden for now. Someone who already has postings still sees them.
+  const showProjects = PROJECT_BOARD_VISIBLE || (projects.data?.length ?? 0) > 0;
   const leads = useQuery({ ...myLeadsQuery, enabled: !!user });
   const searches = useQuery({ ...savedSearchesQuery, enabled: !!user });
   const getInterests = useServerFn(listInterestForMyJobs);
@@ -222,46 +225,54 @@ function Account() {
           </p>
         )}
 
-        <div className="mt-14 flex items-baseline justify-between gap-4">
-          <h2 className="text-2xl">Project postings</h2>
-          <Link to="/projects/new" className="text-sm text-primary hover:underline">
-            Post a project
-          </Link>
-        </div>
-        {projects.isLoading ? (
-          <p className="mt-5 text-sm text-muted-foreground">Loading…</p>
-        ) : (projects.data?.length ?? 0) > 0 ? (
-          <ul className="mt-5 grid gap-px overflow-hidden rounded-md border border-border bg-border">
-            {projects.data!.map((p) => (
-              <li key={p.id} className="bg-card p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg">
-                      <Link to="/projects/$id" params={{ id: p.id }} className="hover:text-primary">
-                        {p.title}
-                      </Link>
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {p.reference} · {p.postcode} · {formatBudget(p.budget_min, p.budget_max)}
-                    </p>
-                  </div>
-                  <span className="rounded-sm border border-border px-3 py-1 font-display text-xs uppercase tracking-widest text-primary">
-                    {projectStatusLabels[p.status] ?? p.status}
-                  </span>
-                </div>
-                {p.reviewer_note && (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    Reviewer note: {p.reviewer_note}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-5 rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
-            No project postings yet. Postings carry budget, dates and photos, so firms can quote
-            accurately.
-          </p>
+        {showProjects && (
+          <>
+            <div className="mt-14 flex items-baseline justify-between gap-4">
+              <h2 className="text-2xl">Project postings</h2>
+              <Link to="/projects/new" className="text-sm text-primary hover:underline">
+                Post a project
+              </Link>
+            </div>
+            {projects.isLoading ? (
+              <p className="mt-5 text-sm text-muted-foreground">Loading…</p>
+            ) : (projects.data?.length ?? 0) > 0 ? (
+              <ul className="mt-5 grid gap-px overflow-hidden rounded-md border border-border bg-border">
+                {projects.data!.map((p) => (
+                  <li key={p.id} className="bg-card p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-lg">
+                          <Link
+                            to="/projects/$id"
+                            params={{ id: p.id }}
+                            className="hover:text-primary"
+                          >
+                            {p.title}
+                          </Link>
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {p.reference} · {p.postcode} · {formatBudget(p.budget_min, p.budget_max)}
+                        </p>
+                      </div>
+                      <span className="rounded-sm border border-border px-3 py-1 font-display text-xs uppercase tracking-widest text-primary">
+                        {projectStatusLabels[p.status] ?? p.status}
+                      </span>
+                    </div>
+                    {p.reviewer_note && (
+                      <p className="mt-4 text-sm text-muted-foreground">
+                        Reviewer note: {p.reviewer_note}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-5 rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
+                No project postings yet. Postings carry budget, dates and photos, so firms can quote
+                accurately.
+              </p>
+            )}
+          </>
         )}
 
         <h2 className="mt-14 text-2xl">Enquiries you've sent</h2>

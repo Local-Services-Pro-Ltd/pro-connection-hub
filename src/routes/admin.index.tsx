@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import { useQuery } from "@tanstack/react-query";
 import { Section, PageHero } from "@/components/layout-bits";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,11 +27,6 @@ const GROUPS = [
         body: "View every listing, edit a firm's profile, and invite firms to take over their listing.",
       },
       {
-        to: "/admin/jobs",
-        label: "Jobs",
-        body: "Read each posted job, then approve it for firms to see or reject it.",
-      },
-      {
         to: "/admin/credentials",
         label: "Credentials",
         body: "Add and verify company numbers, insurance and trade registrations.",
@@ -51,10 +47,19 @@ const GROUPS = [
     title: "Homeowners and content",
     links: [
       {
-        to: "/admin/projects",
-        label: "Project postings",
-        body: "Review homeowner projects before they go on the project board.",
+        to: "/admin/jobs",
+        label: "Jobs to review",
+        body: "Read each posted job, then approve it for firms to see or reject it.",
       },
+      ...(PROJECT_BOARD_VISIBLE
+        ? [
+            {
+              to: "/admin/projects",
+              label: "Project postings",
+              body: "Review homeowner projects before they go on the project board.",
+            },
+          ]
+        : []),
       {
         to: "/admin/complaints",
         label: "Complaints",
