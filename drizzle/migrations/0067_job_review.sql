@@ -20,10 +20,24 @@ CREATE OR REPLACE FUNCTION public.guard_job_review_fields()
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
+DECLARE
+  is_admin boolean := false;
 BEGIN
   IF current_user IN ('postgres', 'supabase_admin', 'service_role')
-     OR coalesce(auth.role(), '') = 'service_role'
-     OR public.has_role(auth.uid(), 'admin'::app_role) THEN
+     OR coalesce(auth.role(), '') = 'service_role' THEN
+    RETURN NEW;
+  END IF;
+  -- Visitors who are not signed in post jobs too, and they are not allowed to
+  -- call has_role. Only ask it for a signed-in user, and treat any refusal as
+  -- "not an admin" so posting a job can never fail on this check.
+  IF auth.uid() IS NOT NULL THEN
+    BEGIN
+      is_admin := public.has_role(auth.uid(), 'admin'::app_role);
+    EXCEPTION WHEN insufficient_privilege THEN
+      is_admin := false;
+    END;
+  END IF;
+  IF is_admin THEN
     RETURN NEW;
   END IF;
   IF TG_OP = 'INSERT' THEN

@@ -31,5 +31,9 @@ describe("jobs are checked before firms can see them", () => {
     expect(sql).toContain("NEW.review_status := 'pending'");
     expect(sql).toContain("NEW.review_status := OLD.review_status");
     expect(sql).toContain("BEFORE INSERT OR UPDATE ON public.jobs");
+    // Visitors who are not signed in may not call has_role; the check must
+    // never be what stops them posting a job.
+    expect(sql).toContain("IF auth.uid() IS NOT NULL THEN");
+    expect(sql).toContain("EXCEPTION WHEN insufficient_privilege THEN");
   });
 });
