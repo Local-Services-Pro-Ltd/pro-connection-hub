@@ -151,4 +151,12 @@ describe("job helper rate limit", () => {
       "job_helper_rate_limit_unavailable",
     );
   });
+
+  it("accepts a short honest description instead of failing", () => {
+    const short = normaliseJobSuggestion(
+      { ...validResult, description: "My boiler keeps tripping off." },
+      trades,
+    );
+    expect(short?.description).toBe("My boiler keeps tripping off.");
+  });
 });
