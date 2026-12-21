@@ -470,6 +470,13 @@
       "when": 1797110000000,
       "tag": "0066_pro_photo_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797890000000,
+      "tag": "0067_job_review",
+      "breakpoints": true
     }
   ]
 }

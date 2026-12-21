@@ -94,14 +94,14 @@ export const confirmJobPosted = createServerFn({ method: "POST" })
     await notifyAdmins({
       subject: `New job posted: ${job.title}`,
       intro:
-        "A homeowner has posted a job. Firms covering that trade can see it under Jobs near you.",
+        "A homeowner has posted a job. It is waiting for your review: firms cannot see it until you approve it.",
       lines: [
         `Reference: ${job.reference}`,
         `Trade: ${trade}`,
         `Area: ${postcodeDistrict(job.postcode as string)}`,
       ],
-      path: "/admin",
-      actionLabel: "Open the admin area",
+      path: "/admin/jobs",
+      actionLabel: "Review the job",
       dedupeKey: `job-posted:${job.id}`,
     });
     return { sent };
@@ -117,6 +117,10 @@ export type LinkedJob = {
   timing: string;
   budget_band: string;
   status: string;
+  /** Result of the staff check: pending, approved or rejected. */
+  review_status: string;
+  /** The reason given to the homeowner when the job was not listed. */
+  review_note: string | null;
   created_at: string;
   /** Short-lived links to the photos the homeowner added. */
   photos: string[];
@@ -143,7 +147,7 @@ export const getJobByLink = createServerFn({ method: "POST" })
     const { data: job, error } = await db
       .from("jobs")
       .select(
-        "id, reference, title, description, trade_slug, postcode, timing, budget_band, status, created_at, photos",
+        "id, reference, title, description, trade_slug, postcode, timing, budget_band, status, review_status, review_note, created_at, photos",
       )
       .eq("id", jobId)
       .maybeSingle();
@@ -178,6 +182,8 @@ export const getJobByLink = createServerFn({ method: "POST" })
       timing: job.timing,
       budget_band: job.budget_band,
       status: job.status,
+      review_status: (job as { review_status?: string }).review_status ?? "pending",
+      review_note: (job as { review_note?: string | null }).review_note ?? null,
       created_at: job.created_at,
       photos: await (await import("@/lib/job-photos.server")).signJobPhotos(jobId, job.photos),
       interests: (

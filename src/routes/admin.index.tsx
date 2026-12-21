@@ -26,6 +26,11 @@ const GROUPS = [
         body: "View every listing, edit a firm's profile, and invite firms to take over their listing.",
       },
       {
+        to: "/admin/jobs",
+        label: "Jobs",
+        body: "Read each posted job, then approve it for firms to see or reject it.",
+      },
+      {
         to: "/admin/credentials",
         label: "Credentials",
         body: "Add and verify company numbers, insurance and trade registrations.",

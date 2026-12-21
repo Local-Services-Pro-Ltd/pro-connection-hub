@@ -3,6 +3,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { createHash } from "crypto";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { quoteBlockers } from "@/lib/registers";
+import { jobVisibleToFirms } from "@/lib/job-review";
 import {
   MAX_INVITES,
   quoteTotals,
@@ -63,11 +64,12 @@ type JobRow = {
   contact_name: string;
   contact_email: string;
   status: string;
+  review_status?: string | null;
   photos?: string[] | null;
 };
 
 const JOB_COLUMNS =
-  "id, reference, title, description, trade_slug, postcode, timing, budget_band, contact_name, contact_email, status, photos";
+  "id, reference, title, description, trade_slug, postcode, timing, budget_band, contact_name, contact_email, status, review_status, photos";
 
 /** The job behind a homeowner's private link, or a clear error. */
 async function jobFromLink(token: string): Promise<JobRow> {
@@ -286,6 +288,8 @@ export const inviteToQuote = createServerFn({ method: "POST" })
     const job = await jobFromLink(data.token);
     if (job.status !== "open")
       throw new Error("This job already has a chosen firm, so no more firms can be invited.");
+    if (!jobVisibleToFirms(job))
+      throw new Error("Firms can be invited once our team has checked and approved this job.");
     const db = await adminDb();
 
     const { data: interest } = await db

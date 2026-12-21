@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { firmJobView, type FirmJob } from "@/lib/job-interest.shared";
 import type { JobInterestDatabase } from "@/lib/job-interest.types";
+import { jobVisibleToFirms } from "@/lib/job-review";
 
 type InterestClient = SupabaseClient<JobInterestDatabase>;
 type Firm = {
@@ -45,8 +46,15 @@ async function firmCoversPostcode(
   return (data ?? []).includes(firm.area_slug);
 }
 
-function isRecentOpenJob(job: { status: string; created_at: string }): boolean {
-  return job.status === "open" && Date.now() - new Date(job.created_at).getTime() <= THIRTY_DAYS_MS;
+/** Open, approved by a member of staff, and posted in the last 30 days. */
+function isRecentOpenJob(job: {
+  status: string;
+  review_status?: string | null;
+  created_at: string;
+}): boolean {
+  return (
+    jobVisibleToFirms(job) && Date.now() - new Date(job.created_at).getTime() <= THIRTY_DAYS_MS
+  );
 }
 
 export const listJobsForMyFirm = createServerFn({ method: "POST" })
@@ -58,12 +66,13 @@ export const listJobsForMyFirm = createServerFn({ method: "POST" })
     if (!firm) return { jobs: [], reason: "not_a_firm" };
 
     const cutoff = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
-    // job_status currently contains open, matched and closed; only open jobs are available.
+    // Only open jobs that a member of staff has approved are shown to firms.
     const { data: rows, error } = await client
       .from("jobs")
       .select("id, reference, title, description, timing, budget_band, created_at, postcode")
       .eq("trade_slug", firm.trade_slug)
       .eq("status", "open")
+      .eq("review_status", "approved")
       .gte("created_at", cutoff)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -126,7 +135,9 @@ export const registerJobInterest = createServerFn({ method: "POST" })
 
     const { data: job, error: jobError } = await client
       .from("jobs")
-      .select("id, reference, trade_slug, status, created_at, postcode, contact_email")
+      .select(
+        "id, reference, trade_slug, status, review_status, created_at, postcode, contact_email",
+      )
       .eq("id", data.jobId)
       .maybeSingle();
     if (jobError || !job) throw new Error("That job could not be found.");
