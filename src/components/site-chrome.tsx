@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import { type ReactNode, useState } from "react";
 import { ChevronDown, Menu, X, UserRound, Mail } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,7 +25,7 @@ const moreNav = [
   { to: "/directory", label: "Directory" },
   { to: "/areas", label: "Areas" },
   { to: "/ask", label: "Ask the pros" },
-  { to: "/projects", label: "Project board" },
+  ...(PROJECT_BOARD_VISIBLE ? ([{ to: "/projects", label: "Project board" }] as const) : []),
   { to: "/saved", label: "Shortlist" },
 ] as const;
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import { ProfileTips } from "@/components/profile-tips";
 import { QuoteManager } from "@/components/quote-manager";
 import { JobPhotoStrip } from "@/components/job-photos";
@@ -311,38 +312,40 @@ function LeadsTab({ pro }: { pro: Pro }) {
         )}
       </div>
 
-      <div>
-        <h2 className="text-lg">Jobs you've applied for</h2>
-        {(applications.data ?? []).length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            You haven't applied to any project-board listings yet.{" "}
-            <Link to="/projects" className="text-primary underline">
-              Browse the project board
-            </Link>
-            .
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-3">
-            {(applications.data ?? []).map((a) => (
-              <li
-                key={a.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-4 text-sm"
-              >
-                <Link
-                  to="/projects/$id"
-                  params={{ id: a.project_id }}
-                  className="text-primary underline"
+      {(PROJECT_BOARD_VISIBLE || (applications.data ?? []).length > 0) && (
+        <div>
+          <h2 className="text-lg">Jobs you've applied for</h2>
+          {(applications.data ?? []).length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              You haven't applied to any project-board listings yet.{" "}
+              <Link to="/projects" className="text-primary underline">
+                Browse the project board
+              </Link>
+              .
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {(applications.data ?? []).map((a) => (
+                <li
+                  key={a.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-4 text-sm"
                 >
-                  View posting
-                </Link>
-                <span className="text-muted-foreground">
-                  Applied {new Date(a.created_at).toLocaleDateString("en-GB")} · {a.status}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                  <Link
+                    to="/projects/$id"
+                    params={{ id: a.project_id }}
+                    className="text-primary underline"
+                  >
+                    View posting
+                  </Link>
+                  <span className="text-muted-foreground">
+                    Applied {new Date(a.created_at).toLocaleDateString("en-GB")} · {a.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

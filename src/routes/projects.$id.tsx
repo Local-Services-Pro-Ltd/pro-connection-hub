@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { PROJECT_BOARD_VISIBLE } from "@/lib/project-board";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/projects/$id")({
   head: ({ params }) => ({
     meta: [
       { title: "Project details — apply for this job | TradesmanFinder" },
+      ...(PROJECT_BOARD_VISIBLE ? [] : [{ name: "robots", content: "noindex" }]),
       {
         name: "description",
         content:
