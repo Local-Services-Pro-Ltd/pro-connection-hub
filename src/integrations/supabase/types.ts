@@ -584,6 +584,10 @@ export type Database = {
           id: string
           postcode: string
           reference: string
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by_email: string | null
           status: Database["public"]["Enums"]["job_status"]
           timing: string
           title: string
@@ -599,6 +603,10 @@ export type Database = {
           id?: string
           postcode: string
           reference?: string
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by_email?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           timing?: string
           title: string
@@ -614,6 +622,10 @@ export type Database = {
           id?: string
           postcode?: string
           reference?: string
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by_email?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           timing?: string
           title?: string

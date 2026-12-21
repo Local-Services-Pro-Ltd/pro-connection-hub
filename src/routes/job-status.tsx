@@ -11,6 +11,7 @@ import { JobSteps, QuoteCompare } from "@/components/quote-compare";
 import { getJobAfter } from "@/lib/after-job.functions";
 import { afterStep } from "@/lib/after-job.shared";
 import { getJobByLink } from "@/lib/job-link.functions";
+import { asJobReviewStatus, JOB_REVIEW_FOR_OWNER, JOB_REVIEW_LABEL } from "@/lib/job-review";
 import { decideQuote, getJobQuotes, inviteToQuote } from "@/lib/quotes.functions";
 import { QUOTE_STATUS_LABEL } from "@/lib/quotes.shared";
 
@@ -135,11 +136,40 @@ function JobStatus() {
           {job.trade} · {job.postcode} · posted {day(job.created_at)}
         </p>
 
+        {job.status === "open" && job.review_status !== "approved" && (
+          <div
+            role="status"
+            className={`mt-6 rounded-md border p-5 text-sm ${
+              job.review_status === "rejected" ? "border-destructive" : "border-primary"
+            }`}
+          >
+            <p className="font-display font-semibold">
+              {JOB_REVIEW_LABEL[asJobReviewStatus(job.review_status)]}
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              {JOB_REVIEW_FOR_OWNER[asJobReviewStatus(job.review_status)]}
+            </p>
+            {job.review_status === "rejected" && job.review_note && (
+              <p className="mt-2">Reason: {job.review_note}</p>
+            )}
+            {job.review_status === "rejected" && (
+              <p className="mt-2 text-muted-foreground">
+                If you think this is a mistake, email hello@tradesmanfinder.org with your job
+                reference.
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mt-8 rounded-md border border-border bg-card p-6 sm:p-7">
           <dl className="grid gap-4 sm:grid-cols-3">
             <div>
               <dt className="eyebrow">Status</dt>
-              <dd className="mt-1 text-sm">{STATUS[job.status] ?? job.status}</dd>
+              <dd className="mt-1 text-sm">
+                {job.status !== "open" || job.review_status === "approved"
+                  ? (STATUS[job.status] ?? job.status)
+                  : JOB_REVIEW_LABEL[asJobReviewStatus(job.review_status)]}
+              </dd>
             </div>
             <div>
               <dt className="eyebrow">When</dt>

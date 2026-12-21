@@ -469,8 +469,9 @@ function PostJob() {
               <p className="eyebrow">What happens next</p>
               <ol className="mt-4 space-y-4 text-sm text-muted-foreground">
                 <li>
-                  <strong className="text-foreground">1.</strong> We show your job to local firms in
-                  your trade and area, and match you with up to three of them.
+                  <strong className="text-foreground">1.</strong> A member of our team checks your
+                  job. Once it is approved we show it to local firms in your trade and area, and
+                  match you with up to three of them.
                 </li>
                 <li>
                   <strong className="text-foreground">2.</strong> Firms can say they're interested.

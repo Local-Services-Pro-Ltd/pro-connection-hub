@@ -51,6 +51,10 @@ const Email = ({ contactName, reference, title, trade, postcode, jobUrl }: Props
         </Text>
         <Hr style={rule} />
         <Text style={text}>
+          A member of our team checks every job before firms can see it. We will email you when
+          yours has been checked.
+        </Text>
+        <Text style={text}>
           Firms can see what the job is and the first half of your postcode. They can't see your
           name, email address or full postcode. Only firms you choose to contact get your details.
         </Text>

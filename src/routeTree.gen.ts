@@ -45,6 +45,7 @@ import { Route as AdminFeaturedRouteImport } from './routes/admin.featured'
 import { Route as AdminFirmsRouteImport } from './routes/admin.firms'
 import { Route as AdminGalleriesRouteImport } from './routes/admin.galleries'
 import { Route as AdminHeroImagesRouteImport } from './routes/admin.hero-images'
+import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminNumbersRouteImport } from './routes/admin.numbers'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminProjectsRouteImport } from './routes/admin.projects'
@@ -260,6 +261,11 @@ const AdminHeroImagesRoute = AdminHeroImagesRouteImport.update({
   path: '/admin/hero-images',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminJobsRoute = AdminJobsRouteImport.update({
+  id: '/admin/jobs',
+  path: '/admin/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminNumbersRoute = AdminNumbersRouteImport.update({
   id: '/admin/numbers',
   path: '/admin/numbers',
@@ -469,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/admin/firms': typeof AdminFirmsRoute
   '/admin/galleries': typeof AdminGalleriesRoute
   '/admin/hero-images': typeof AdminHeroImagesRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/numbers': typeof AdminNumbersRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/projects': typeof AdminProjectsRoute
@@ -541,6 +548,7 @@ export interface FileRoutesByTo {
   '/admin/firms': typeof AdminFirmsRoute
   '/admin/galleries': typeof AdminGalleriesRoute
   '/admin/hero-images': typeof AdminHeroImagesRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/numbers': typeof AdminNumbersRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/projects': typeof AdminProjectsRoute
@@ -614,6 +622,7 @@ export interface FileRoutesById {
   '/admin/firms': typeof AdminFirmsRoute
   '/admin/galleries': typeof AdminGalleriesRoute
   '/admin/hero-images': typeof AdminHeroImagesRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/numbers': typeof AdminNumbersRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/projects': typeof AdminProjectsRoute
@@ -688,6 +697,7 @@ export interface FileRouteTypes {
     | '/admin/firms'
     | '/admin/galleries'
     | '/admin/hero-images'
+    | '/admin/jobs'
     | '/admin/numbers'
     | '/admin/plans'
     | '/admin/projects'
@@ -760,6 +770,7 @@ export interface FileRouteTypes {
     | '/admin/firms'
     | '/admin/galleries'
     | '/admin/hero-images'
+    | '/admin/jobs'
     | '/admin/numbers'
     | '/admin/plans'
     | '/admin/projects'
@@ -832,6 +843,7 @@ export interface FileRouteTypes {
     | '/admin/firms'
     | '/admin/galleries'
     | '/admin/hero-images'
+    | '/admin/jobs'
     | '/admin/numbers'
     | '/admin/plans'
     | '/admin/projects'
@@ -905,6 +917,7 @@ export interface RootRouteChildren {
   AdminFirmsRoute: typeof AdminFirmsRoute
   AdminGalleriesRoute: typeof AdminGalleriesRoute
   AdminHeroImagesRoute: typeof AdminHeroImagesRoute
+  AdminJobsRoute: typeof AdminJobsRoute
   AdminNumbersRoute: typeof AdminNumbersRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminProjectsRoute: typeof AdminProjectsRoute
@@ -1196,6 +1209,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminHeroImagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/jobs': {
+      id: '/admin/jobs'
+      path: '/admin/jobs'
+      fullPath: '/admin/jobs'
+      preLoaderRoute: typeof AdminJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/numbers': {
       id: '/admin/numbers'
       path: '/admin/numbers'
@@ -1473,6 +1493,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminFirmsRoute: AdminFirmsRoute,
   AdminGalleriesRoute: AdminGalleriesRoute,
   AdminHeroImagesRoute: AdminHeroImagesRoute,
+  AdminJobsRoute: AdminJobsRoute,
   AdminNumbersRoute: AdminNumbersRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminProjectsRoute: AdminProjectsRoute,
